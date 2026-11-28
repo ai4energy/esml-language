@@ -13,14 +13,15 @@
 #   引擎债（如 L6-connect/port-array.esml，W70 盘点确认仍 fail，Pantelides 数组端口 DOF 少计），
 #   两本台账分工：本台账管「跑得通的值对不对」，debt 台账管「跑不跑的通」。
 # 头部计数当场重算（与 check-engine-examples.py 同口径）：
-# 共 15 行（8 件示例：L1 两件、L4 四件、L6 一件、L9 一件；port-array solve 仍 fail 不登记，见 debt 台账）
+# 共 18 行（11 件示例：L1 三件、L4 四件、L6 一件、L8 一件、L9 两件；port-array solve 仍 fail 不登记，见 debt 台账）
 #
-# 值口径：8 件中 7 件为 `esml solve` 稳态实跑（2026-11-11，引擎 release 构建，ESML_PROPS=off）；
+# 值口径：11 件中 10 件为 `esml solve` 稳态实跑（引擎 release 构建，ESML_PROPS=off）；
 # ifelse 为 `esml simulate --steps 200` 瞬态实测（头注 W68 已改实测，本行钉 t=0.5 与 t=1.0 两点）。
 L1-expr-equation/builtins-math.esml	solve	-	m.s1	1.0	1e-9	头注
 L1-expr-equation/builtins-math.esml	solve	-	m.s2	6.7320508076	1e-6	头注
 L1-expr-equation/builtins-math.esml	solve	-	m.s3	7.0	1e-9	头注
 L1-expr-equation/builtins-math.esml	solve	-	m.s4	1.0	1e-9	头注
+L1-expr-equation/higher-order-der.esml	solve	-	m.x	1.0	1e-6	头注
 L1-expr-equation/ifelse.esml	simulate	200	m.x	0.9933333	2e-2	实测
 L1-expr-equation/ifelse.esml	simulate	200	m.x	0.995	2e-2	实测
 L4-port/port-category-size.esml	solve	-	f.port_a.T	300.0	1e-6	头注
@@ -31,4 +32,6 @@ L4-port/stream.esml	solve	-	m.in.c	0.25	1e-9	头注
 L4-port/stream.esml	solve	-	m.out.c	0.25	1e-9	头注
 L4-port/flow-potential.esml	solve	-	m.q	1.0	1e-9	头注
 L6-connect/composite-internal.esml	solve	-	chain.b.port.v	5.0	1e-6	头注
+L8-function/algorithm-while.esml	solve	-	m.y	42.0	1e-9	头注
 L9-method-schedule/free.esml	solve	-	m.k	2.0	1e-9	头注
+L9-method-schedule/method-vary.esml	solve	-	u.y	2.0	1e-9	头注

@@ -2,13 +2,10 @@
 <!-- Author: Mingtao Li <mingtao@xjtu.edu.cn> -->
 <!-- SPDX-License-Identifier: MIT -->
 <!-- W21 语法点 `<algorithm><while condition=>…</while></algorithm>`（算法段循环，SPEC:871）。
-     XSD 已声明（AlgorithmType 允许 `<while>` 子元素），但引擎
-     `unknown::KNOWN_SUB_TAGS` 无 `while`，`esml check` F7 拒收（引擎债，
-     详见 docs/coverage.md §5.11）。本例保留 canonical 写法。
-     SPEC:858 说明：`condition` 只能为常量 `false`（零迭代、可静态展开）；
-     本例写 `condition="false"` 即零次执行，体 `<assign name="y" value="0"/>` 不生效。
-     `esml check` 实测（W21 2026-11-11）：
-       error: F7[]: unknown element `<while>` at L8-function/algorithm-while.esml:20:9 — use a canonical element name (see `unknown::KNOWN_SUB_TAGS`)
+     XSD 已声明（AlgorithmType 允许 `<while>` 子元素）；引擎 v1.9.4（T-ENGINE-F7）
+     已完整收口，`esml check`（errors=0）与 `esml solve` 均通过。
+     本例 `condition="false"` 为零迭代，循环体 `<assign name="y" value="0"/>` 不执行，
+     期望值（稳态 `esml solve`）：m.y = 42.0。
      规范条文：SPEC §7（算法段）— `<while condition=>` 循环。 -->
 <esml xmlns="https://www.ai4energy.cn/esml/v1" schema="esml/v1" name="L8_AlgorithmWhile">
   <variableTypes><type name="real" unit="1" default="0.0"/></variableTypes>

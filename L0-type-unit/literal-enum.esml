@@ -2,12 +2,8 @@
 <!-- Author: Mingtao Li <mingtao@xjtu.edu.cn> -->
 <!-- SPDX-License-Identifier: MIT -->
 <!-- W21 语法点 `<literal name=>` in `<type>` (SPEC:159 — 枚举类型显式列出字面量)。
-     XSD 已声明 (basic.xsd VariableType allows `<literal>` as child)，但引擎
-     `unknown::KNOWN_SUB_TAGS` 无 `literal`，`esml check` F7 拒收（引擎债，
-     详见 docs/coverage.md §5.11）。本例保留 canonical 写法。
-     `esml check` 实测（W21 2026-11-11）：
-       error: F7[]: unknown element `<literal>` at L0-type-unit/literal-enum.esml:16:7 — use a canonical element name (see `unknown::KNOWN_SUB_TAGS`)
-     三处 `<literal>` 各报一条 F7。
+     XSD 已声明 (basic.xsd VariableType allows `<literal>` as child)；引擎 v1.9.4
+     （T-ENGINE-F7）已完整收口，`esml check`（errors=0）与 `esml solve` 均通过。
      规范条文：SPEC §3 (类型系统) — 枚举类型可选 `<literal>` 子元素显式列名。 -->
 <esml xmlns="https://www.ai4energy.cn/esml/v1" schema="esml/v1" name="L0_LiteralEnum">
   <variableTypes>
