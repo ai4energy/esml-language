@@ -1,4 +1,4 @@
-# ESML 语言规范 v1.3.4
+# ESML 语言规范 v2.0
 
 > 本文件 = **ESML 语言规范（canonical）**。
 > ESML canonical XML 是**正统语法**；XSD 只描述 canonical ESML。
@@ -14,8 +14,10 @@
 > v0.6.7 任务层口径：七类问题类（simulate / sensitivity / estimation / optimize / control / surrogate / validation）+ 三个辅助任务（forecast / data / decision）；辅助任务不占七类编号，也不引入新的求解角色。
 >
 > **两条版本线，别混**：**v0.x = 语言内容修订史**（见附录 C 的 v0.x 条目，一路到
-> v0.6.7 为止）；**v1.3.x = 本仓发布线**（自 v1.3.0 起）。本次 **v1.3.4** =
-> 任务层的「七类问题类 + 三个辅助任务」口径落地（SPEC §6.9 / 附录 M / XSD 同步）。
+> v0.6.7 为止）；**v1.3.x / v2.0 = 本仓发布线**（自 v1.3.0 起）。本次 **v2.0** =
+> **核心语言语义正式冻结稳定版**：追认补录 `Events-R5` 离散与多速率同步时钟语义
+> （§7.1 / 附录 F3）、锁定 `MMProps R6` 十大物性方法与石油 `TBP Assay` 声明契约（§11），
+> 并明确划定核心物理语言边界（§15 Non-Goals）。
 >
 > 本文描述 ESML 声明式物理建模语言：XML 语法、语义、编译器展开与求解约定。
 > 语言以自己的术语定义；词法已收紧。
@@ -889,12 +891,14 @@ kebab-case 拼写**不是合法语法**，报错（§2 收紧集）。
 **时钟 `<clock>`**：模型级可直挂 `<clock name="c" interval="0.1" phase="0"/>`，也可用容器
 `<clocks><clock name="c" interval="0.1"/></clocks>`——**两种写法等价**。
 `phase` 是 canonical 声明保留，**引擎当前拒收（F7/IE8），登记见 docs/coverage.md §5.11 与 tools/engine-drift.tsv**。
-时钟面上的算子分两类：
-- **采样/保持**：`sample(x, c)` 取 x 在**当前拍**上的采样值，`previous(x)` 取上一拍的值并保持；
-- **时钟自身**：`interval(c)` 拍长、`firstTick(c)` 首拍时刻、`noClock(x)` x 无时钟时为真。
+时钟面上的算子分三类（Events-R5 完整闭环）：
+- **采样/保持**：`sample(x, c)` 取 `x` 在时钟 `c` **当前拍**上的采样值（`sample(start, period)` 亦可直接构造周期基时钟）；`previous(x)` 取上一拍的值并保持；`hold(u)` 将离散时钟量 `u` 以**零阶保持（ZOH）**投影回连续时间域或更高速率时钟域，拍间恒为最近一次时钟拍的赋值，不破坏连续状态连续性；
+- **多速率时钟转换**：`subSample(u, factor)` 将时钟 `u` 按正倍率 `factor > 0` **降频**（周期放大为 `factor · period`）；`superSample(u, factor)` 将时钟 `u` 按正倍率 `factor > 0` **倍频**（周期缩短为 `period / factor`）。`factor` 须为有限正编译期常量或模型 `<parameter>`（`<= 0` 或非有限值时编译期响亮拒绝）；衍生时钟可直接作为 `<when condition="subSample(c, n)">` / `<when condition="superSample(c, n)">` 的同步触发条件；
+- **时钟自身**：`interval(c)` 拍长、`firstTick(c)` 首拍时刻、`noClock(x)` `x` 无时钟时为真。
 
 示例：`L2-discrete/clock-sample.esml`（`sample` / `previous`）、
-`L2-discrete/clock-functions.esml`（`interval` / `firstTick` / `noClock`）。
+`L2-discrete/clock-functions.esml`（`interval` / `firstTick` / `noClock`）、
+`L2-discrete/clock-multirate.esml`（`subSample` / `superSample` / `hold` / `noEvent`）。
 
 ## 8. 连接语义
 
@@ -969,7 +973,40 @@ kebab-case 拼写**不是合法语法**，报错（§2 收紧集）。
 
 - 语言核心不内置物性数据与状态方程；模型通过**外部函数**（`<function kind="external"><extern ffi="c" …/></function>`，C ABI + §14.2 导数契约）或**外部对象**（`<foreignObjects>`，附录 I）按插件方式接入物性计算。
 - 插件须显式声明导数模式（`analytic` / `fd` / `opaque`，见 §14.2），并遵守 §14.3 的「绝不静默」契约：缺库、缺符号或计算失败均以错误码响亮报告，不许用 `NaN` 静默传播。
-- 具体工质覆盖（如水与蒸汽 IAPWS、制冷剂、理想气体 NASA 多项式等）及外部物性 provider 库由独立组件包提供，不进入语言规范。
+- 具体工质数据与求解实现由独立物性包（如 `MMProps`）提供，不进入语言核心运行时；但模型侧声明热力学物性方法与石油虚拟组分切割须遵守以下 **MMProps R6 标准属性契约**。
+
+### 11.1 十大热力学物性方法声明契约（MMProps R6）
+
+模型通过 `<foreignObject name="…" class="mmprops">`（方法体内 `<set path="…" value="…"/>`）或 `<extern>` 绑定引用热力学物性包时，`propertyMethod` 的 canonical 闭集锁定为以下 **10 大方法**（与 `xsd/esml-canonical-basic.xsd` 中 `esml:PropertyMethodType` 枚举逐字一致）：
+
+| 规范方法名 | 模型族 | 典型适用范围 |
+|---|---|---|
+| `IAPWS95` | 多参数 Helmholtz 方程 | 科学级高精度水与水蒸气全相区 |
+| `IF97` | 工业水/水蒸气标准 | 电站与热力系统快速分区水/水蒸气（IAPWS-IF97） |
+| `GERG2008` | 多参数 Helmholtz 方程 | 天然气与 21 组分工业混合气 |
+| `PR` | 立方状态方程 | Peng–Robinson 烃类/炼化/中高压气液平衡（含可选 α 修正与体积平移） |
+| `SRK` | 立方状态方程 | Soave–Redlich–Kwong 轻烃/油气集输与高压相平衡 |
+| `NRTL` | 活度系数模型 | 非理想极性液相混合物、液液分层（VLE/LLE） |
+| `UNIQUAC` | 活度系数模型 | 强非理想极性/大分子体系相平衡 |
+| `WILSON` | 活度系数模型 | 互溶极性液相混合物气液平衡（不适用于液液分层） |
+| `PC-SAFT` | 分子状态方程 | 缔合流体、聚合物、宽沸程与高压非理想体系 |
+| `CoolProp/MPA` | 多参数参考状态方程 | 制冷剂、有机朗肯工质与多参数参考流体（MPA/CoolProp 后端） |
+
+- **必填/配套属性**：`propertyMethod`（必选，取上表之一）；多组分体系须声明 `components`（有序组分标识列表），活度系数/立方 EOS 混合物按需提供二元交互参数（`binaryParams`）。
+- **响亮拒绝（严禁静默降级）**：声明未列入上表的未知 `propertyMethod`、方法与工质/相态不兼容（如对未提供二元参数或不支持的体系强求液液平衡）、或运行期 `(T, p, z)` 越出状态方程有效区/闪蒸不收敛时，前端与物性后端**必须立即响亮拒绝并返回显式错误码**，严禁静默回退至理想气体/其他方法或以 `NaN` 静默传播。
+
+### 11.2 石油虚拟组分 `TBP Assay` 声明契约
+
+针对原油与宽沸程石油馏分的虚拟组分切割（pseudo-component cutting），模型通过 `<foreignObject class="mmprops">` 的 `<set path="tbpAssay.*" value="…"/>` 或等价参数契约声明实沸点（TBP）蒸馏分析数据：
+
+- `tbpAssay.curveType`（必填）：蒸馏曲线标准类型，闭集为 `TBP` / `D86` / `D1160` / `D2887`（对应 `xsd/esml-canonical-basic.xsd` 中 `esml:TbpAssayCurveType`）；
+- `tbpAssay.bpPoints`（必填）：严格单调递增的沸点温度序列（单位 `K`，全部 `> 0`）；
+- `tbpAssay.volFrac` 或 `tbpAssay.massFrac`（二选一必填）：与 `bpPoints` 等长（至少 2 点）的单调递增累积馏出分率序列，值域严格限定在 `[0, 1]`；
+- `tbpAssay.bulkApi` 或 `tbpAssay.bulkSg`（二选一必填）：全原油 API 重度或标准相对密度（`bulkSg > 0`）；
+- `tbpAssay.cutPoints`（严格单调递增切割温度边界，单位 `K`）或 `tbpAssay.cutCount`（正整数虚拟组分段数 `>= 1`）；
+- `tbpAssay.correlation`（可选）：虚拟组分临界性质与偏心因子估算关联式（如 `Twu` / `Kesler-Lee` / `Riazi-Daubert`）。
+
+**越界响亮拒绝**：`curveType` 未知、沸点/分率长度不匹配或非单调、分率越出 `[0, 1]`、温度 `<= 0 K`、`bulkSg <= 0`、`cutCount < 1` 或切割区间越出有效物理范围时，**必须编译期/初始化期响亮报错拒绝**，严禁截断修补或静默降级。
 
 ## 12. 标准库（Standard Library）
 
@@ -1125,6 +1162,14 @@ int32_t ⟨symbol⟩(⟨arg0_c_type⟩, ⟨arg1_c_type⟩, …, double *out);
 每个 extern **必须自带 Demo 用例**（库文件可含 `<system name="Demo">`），
 使"夹具夹"能覆盖，不留"无法验证的外部能力"。
 
+## 15. ESML v2.0 语义冻结边界（Non-Goals）
+
+自 **v2.0** 起，ESML 核心物理语言语法与核心求解语义正式**冻结为稳定版**，以保证既有标准库、工程模型与工具链的长期向后兼容。以下三类能力明确划出核心物理语言边界，**不进入** ESML 语言规范与 canonical XSD：
+
+1. **商业授权与库治理元数据**：授权分级（`license_sku`）、规范层级（`canonical_tier`）、领域归属（`owner_domain`）等商业化与资产治理字段归属外围仓库索引（`registry.tsv` / `modules.json`），不作为物理建模元素或属性写入 `.esml` 核心语法；
+2. **显式 PDE 分布域关键字**：不引入一等偏微分方程空间域/网格/微分算子关键字（如 `domain` / `mesh` / `grad` / `div`）；坚持《缘起》确立的统一物理表达路线——通过控制体数组实例化（`array=` / `<for>`）与显式连接 `<connect>`（Method of Lines，线方法）构造一维及多维分布参数模型；
+3. **运行期变结构动态增删方程数**：不支持运行期动态增删状态变量或改变系统方程维度的变结构 DAE；工业混合离散-连续场景（覆盖 98%+ 实际工况）统一由现有 `<when>` / `<elsewhen>` / `<reinit>` 事件切换、`<stateMachine>` 离散模态与 `noEvent()` 防抖机制表达。
+
 ## 附录 A 术语
 `portType` / `port` / `potential` / `flow` / `modelType` / `instance` / `role` /
 `portRole` / `causality` / compiler expansion / `extern` / `analytic`·`fd`·`opaque`。
@@ -1147,6 +1192,10 @@ scope := <scope instance=name><set path value/></scope>
 
 ## 附录 C 修订史
 
+- **v2.0**（语义冻结稳定版）：
+  - 追认补录 `Events-R5` 离散与多速率同步时钟语义：新增 `subSample(u, factor)` / `superSample(u, factor)` / `hold(u)` 三算子（§7.1），并在附录 F3 锁定超稠密时间 `(t, k)`、`noEvent(expr)` 防抖与 `BDF(1..5)` 触发 `<reinit>` 后的阶数冷重启规则；
+  - 锁定 `MMProps R6` 物性插件契约：在 §11 与 `esml-canonical-basic.xsd` 固化 10 大热力学物性方法（`IAPWS95` / `IF97` / `GERG2008` / `PR` / `SRK` / `NRTL` / `UNIQUAC` / `WILSON` / `PC-SAFT` / `CoolProp/MPA`）与石油虚拟组分 `TBP Assay` 声明契约，未知/越界响亮拒绝；
+  - 新增 §15「ESML v2.0 语义冻结边界（Non-Goals）」，明确商业授权/库治理元数据、显式 PDE 分布域关键字及运行期变结构动态增删方程数不进入核心物理语言。
 - **v1.3.4**：任务层定稿为「七类问题类 + 三个辅助任务（`forecast` / `data` / `decision`）」（§6.9、附录 M 与 `esml-canonical-compute.xsd` 同步）；统一规范措辞与语言无关边界。
 - **v1.3.3**：canonical 词法与 XSD 单轨收敛：
   - 元素/属性统一 camelCase（移除 `extends-from` / `max-time` 等 kebab/snake 旧拼写，以及 `<extends>` / `<reassign>` / `<component>` / `component=` / `model-type=` / `porttype=` / `interface=` / `<tasks>` 外层壳）；
@@ -1271,20 +1320,26 @@ CASE/多区/滞回：配 SELECTOR + `<events><when>`(STN)，方程用 `ifelse(se
 - 示例：两股 Feed 按 3:1 流量进 Mixer，混出组分为 c1=0.8 / c2=0.2。
 
 ### 附录 F3 — when/edge/reinit 一等事件语义糖
-- `<when condition>`（既有）+ 新糖：条件支持 `edge(cond)`（真沿：cond 从假到真的穿越时刻）、
-  `noEvent(e)`（no-op 注解，剥离）、`pre(x)`（事件间离散恒为常数，事件迭代内冻结为触发前快照）。
+- `<when condition>`（既有）+ 一等事件算子：条件支持 `edge(cond)`（真沿：cond 从假到真的穿越时刻）、
+  `pre(x)`（事件间离散恒为常数，事件迭代内冻结为进入本微步前的快照）、
+  `noEvent(expr)`（**防抖 / anti-chatter 语义**：保留为显式调用，抑制连续方程或 `<when condition>` 中被包裹子表达式的过零指示函数提取，不触发子步过零定位与积分器阶数重置，但连续求值与步边界离散判定仍照常执行；在复合布尔条件如 `noEvent(Re > 2300) and armed > 0.5` 中同样仅抑制被包裹比较原子的过零提取，防止分段本构或阈值噪声处的高频颤振）。
+- **超稠密时间 `(t, k)`（Superdense Time）**：混合离散-连续事件在超稠密时间格 `(t, k)` 上按字典序推进——`t ∈ ℝ` 为连续仿真时间，`k ∈ ℕ` 为同一连续时刻 `t` 内的离散事件迭代微步序号。连续时间严格推进（`t_next > t`）时重置 `k = 0`；同一时刻 `t` 内每轮事件触发使 `k → k + 1`，在固定 `t` 上按不动点语义完成全部链式离散更新，直至无新事件触发；若 `k` 超出 Zeno 迭代上限则响亮报错中止，禁止无限循环。连续过零定位采用带二分保护的修正割线法（Illinois），在保证超线性收敛的同时避免区间停滞。
 - `<assign path=X value=v>`：事件把**离散或代数变量**置 `v`；`<reinit path=X value=v>`：事件时刻把
-  **连续状态** X 直接重初始化为 `v`（并重置积分器步阶与历史，区分于不破坏状态连续性的 `<assign>`）。
+  **连续状态** X 直接重初始化为 `v`（区分于不破坏状态连续性的 `<assign>`）。
   `value` 支持运行期完整表达式与 `pre(x)` 快照求值（不再限于编译期常量）。
+- **`BDF(1..5)` 变阶刚性求解器在 `<reinit>` 后的阶数冷重启规则**：变阶稀疏刚性积分器 `BDF(1..5)` 在事件瞬态触发 `<reinit>`（或离散状态切换导致右端不连续）后，**必须执行阶数冷重启**：
+  (1) 清空多步历史缓冲，将积分阶数重置为 **1 阶（BDF-1）**；
+  (2) 在事件后新状态上重新求解代数一致初值与微分导数初值（consistent IC）；
+  (3) 以受限小初始步长从 BDF-1 冷启动，仅在事件后光滑区间内逐阶爬升恢复至 2..5 阶；严禁跨越 `<reinit>` 不连续点复用事件前的多步历史多项式。
 - `<elsewhen condition>`（既可嵌套在 `<when>` 内部，也可在 `<events>` 中紧跟前序 `<when>`/`<elsewhen>` 平级排列）：
   同一 `<when>…<elsewhen>*` 链共享一个互斥组（`excl_group`），同一事件时刻按声明序最多只触发首个条件为真的分支（对齐 Modelica `when ... elsewhen ...`）；禁止无主悬空 `<elsewhen>`。
-- 复合布尔触发（含 `and` / `or` / `not` 且带连续比较原子的条件，如 `x > 0.5 and y < 1.0`）：运行时自动提取连续原子作子步精确过零求根，定位命中全条件的精确事件时刻；仅纯离散（无连续原子）触发留在步边界判定。
-- 跨积分器一致事件契约：所有 DAE/ODE 积分器（隐式 BDF / 自适应步长 Adaptive BDF / Radau IIA / 显式 RK45）统一执行：
+- 复合布尔触发（含 `and` / `or` / `not` 且带连续比较原子的条件，如 `x > 0.5 and y < 1.0`）：运行时自动提取未被 `noEvent(...)` 包裹的连续原子作子步精确过零求根，定位命中全条件的精确事件时刻；仅纯离散（无连续原子）触发留在步边界判定。
+- 跨积分器一致事件契约：所有 DAE/ODE 积分器（固定步长隐式 BDF / 变阶稀疏 `BDF(1..5)` / Radau IIA / 显式 RK45）统一执行：
   (1) `t0` 时刻初始事件（`t >= t0` / 初始满足条件）触发并刷新初值与观测输出；
-  (2) 同刻 `Periodic`（`sample`）+ `Continuous`（过零）+ `Time` 合并仲裁；
-  (3) 同一事件时刻内离散传播/状态机转移定稿后执行单次代数一致性刷新（保持事件内 `pre(x)` 快照不泄漏）。
+  (2) 同刻 `Periodic`（`sample` / `subSample` / `superSample`）+ `Continuous`（过零）+ `Time` 合并仲裁；
+  (3) 同一超稠密时刻 `(t, k)` 内离散传播/状态机转移定稿后执行单次代数一致性刷新（保持事件内 `pre(x)` 快照不泄漏）。
 - EMT 开关事件统一入口：`ESM_Switch` 除 `sw_t1..sw_t4` 参数外，系统级 `<events><when condition="t >= ..."><assign path="<sw>.{closed,state,s}" value="0|1"/></when></events>` 在 EMT 降级期自动下沉为开关事件队列，与一般模型事件采用统一语法。
-- 示例：锯齿泵注（`L2-discrete/when-reinit.esml`）与互斥分支（`L2-discrete/elsewhen.esml`）。
+- 示例：锯齿泵注（`L2-discrete/when-reinit.esml`）、互斥分支（`L2-discrete/elsewhen.esml`）与多速率时钟防抖（`L2-discrete/clock-multirate.esml`）。
 
 ### 附录 F4 — 自定义端口类别 + 连接规则表（opt-in）
 - `<port connectClass="…"/>` 可声明自定义连接类别（如 `feed` / `primary` / `secondary`）；端口方向仍用 `category="inlet|outlet|bi"`。

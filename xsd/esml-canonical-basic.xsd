@@ -241,9 +241,40 @@
     <xs:anyAttribute processContents="lax"/>
   </xs:complexType>
 
+  <!-- MMProps R6 十大热力学物性方法规范枚举（SPEC §11.1）：
+       声明未知方法或越界时必须响亮拒绝，严禁静默降级。 -->
+  <xs:simpleType name="PropertyMethodType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="IAPWS95"/>
+      <xs:enumeration value="IF97"/>
+      <xs:enumeration value="GERG2008"/>
+      <xs:enumeration value="PR"/>
+      <xs:enumeration value="SRK"/>
+      <xs:enumeration value="NRTL"/>
+      <xs:enumeration value="UNIQUAC"/>
+      <xs:enumeration value="WILSON"/>
+      <xs:enumeration value="PC-SAFT"/>
+      <xs:enumeration value="CoolProp/MPA"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- MMProps R6 石油虚拟组分 TBP Assay 蒸馏曲线类型闭集（SPEC §11.2）：
+       配套属性 tbpAssay.{curveType,bpPoints,volFrac|massFrac,bulkApi|bulkSg,cutPoints|cutCount,correlation}，
+       缺项、非单调或越界时必须响亮拒绝。 -->
+  <xs:simpleType name="TbpAssayCurveType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="TBP"/>
+      <xs:enumeration value="D86"/>
+      <xs:enumeration value="D1160"/>
+      <xs:enumeration value="D2887"/>
+    </xs:restriction>
+  </xs:simpleType>
+
   <!-- 宿主对象：`<foreignObjects><foreignObject name class><method
        name><set path value/></method></foreignObject></foreignObjects>`。
-       方法体**只有** `<set>` —— 其余子元素被拒收，schema 与之一致。 -->
+       方法体**只有** `<set>` —— 其余子元素被拒收，schema 与之一致。
+       当 `class="mmprops"` 时，`propertyMethod` 须取 `esml:PropertyMethodType`
+       十大规范方法之一，`tbpAssay.*` 须满足 SPEC §11.2 契约，未知/越界响亮拒绝。 -->
   <xs:complexType name="ForeignSetType">
     <xs:attribute name="path" type="xs:string" use="required"/>
     <xs:attribute name="value" type="xs:string" use="optional" default="0"/>
@@ -594,13 +625,17 @@
     <xs:attribute name="distribution" type="xs:string" use="optional"/>
     <xs:anyAttribute processContents="lax"/>
   </xs:complexType>
-  <!-- Event action: <assign> / <reinit> inside <when>. Both require path= and value=. -->
+  <!-- Event action: <assign> / <reinit> inside <when>. Both require path= and value=.
+       Events-R5 / 附录 F3：事件迭代在超稠密时间 (t, k) 上推进；触发 <reinit> 后
+       BDF(1..5) 变阶刚性求解器须清空多步历史并重置至 1 阶（BDF-1）冷重启。 -->
   <xs:complexType name="EventActionType">
     <xs:attribute name="path" type="xs:string" use="required"/>
     <xs:attribute name="value" type="xs:string" use="required"/>
     <xs:anyAttribute processContents="lax"/>
   </xs:complexType>
-  <!-- <when condition="…"> block; <elsewhen> reuses the same type (recursive). -->
+  <!-- <when condition="…"> block; <elsewhen> reuses the same type (recursive).
+       condition 支持 edge(cond) / pre(x) / noEvent(expr) 防抖，以及同步时钟触发
+       （<clock>、sample / subSample(u, factor) / superSample(u, factor)）。 -->
   <xs:complexType name="WhenType">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="assign" type="esml:EventActionType"/>
@@ -684,7 +719,8 @@
     <xs:attribute name="name" type="esml:Ident" use="required"/>
     <xs:anyAttribute processContents="lax"/>
   </xs:complexType>
-  <!-- 时钟分区（可选）。 -->
+  <!-- 时钟分区（可选，Events-R5 闭环：配合 sample / previous / hold /
+       subSample(u, factor) / superSample(u, factor) / interval / firstTick / noClock）。 -->
   <xs:complexType name="ClockType">
     <xs:attribute name="name" type="xs:string" use="optional"/>
     <xs:attribute name="interval" type="xs:string" use="optional"/>
