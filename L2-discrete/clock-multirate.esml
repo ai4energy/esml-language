@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- 语法点 多速率同步时钟与防抖（Events-R5）：`<clock>` 配合 `subSample(u, factor)`、
+     `superSample(u, factor)`、`hold(u)`、`previous(x)` 及 `noEvent(expr)` 防抖。
+     100 ms 外环时钟经 `superSample(clk_100ms, 10)` 倍频至 10 ms 内环、
+     经 `subSample(clk_100ms, 5)` 降频至 500 ms 慢环；`hold(u)` 将离散控制量零阶保持至连续域。
+     规范条文：§7.1（状态机与时钟）；附录 F3（事件语义糖）。
+     `check` 通过；`simulate`（system S）exit=0。 -->
+<esml xmlns="https://www.ai4energy.cn/esml/v1" schema="esml/v1" name="L2_ClockMultirate">
+  <variableTypes><type name="real" unit="1" default="0.0"/></variableTypes>
+  <modelTypes>
+    <modelType name="MultiRateLoop">
+      <clock name="clk_100ms" interval="0.1"/>
+      <discrete>
+        <variable name="u_fast" type="real" default="0.0"/>
+        <variable name="u_slow" type="real" default="0.0"/>
+        <variable name="flag"   type="real" default="0.0"/>
+      </discrete>
+      <variables>
+        <variable name="y"     type="real" role="state" initial="0.0"/>
+        <variable name="u_cmd" type="real" role="algebraic" initial="0.0"/>
+      </variables>
+      <equations>
+        <equation>u_cmd = hold(u_fast)</equation>
+        <equation>Der(y) = u_cmd - y</equation>
+      </equations>
+      <events>
+        <when condition="superSample(clk_100ms, 10)">
+          <assign path="u_fast" value="1.0"/>
+        </when>
+        <when condition="subSample(clk_100ms, 5)">
+          <assign path="u_slow" value="previous(u_slow) + 1.0"/>
+        </when>
+        <when condition="noEvent(y &gt; 0.5)">
+          <assign path="flag" value="1.0"/>
+        </when>
+      </events>
+    </modelType>
+  </modelTypes>
+  <systems><system name="S">
+    <instances><instance name="m" type="MultiRateLoop"/></instances>
+    <schedule><sequence><continueFor time="1"/></sequence></schedule>
+  </system></systems>
+</esml>
