@@ -929,6 +929,7 @@
     </xs:sequence>
     <xs:attribute name="name" type="xs:string" use="optional"/>
     <xs:attribute name="description" type="xs:string" use="optional"/>
+    <xs:attribute name="domain" type="xs:string" use="optional"/>
     <xs:anyAttribute processContents="lax"/>
   </xs:complexType>
   <!-- 方程级 <case on=…>：`<branch value=…><equation>…</equation></branch>*`

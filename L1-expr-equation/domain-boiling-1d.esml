@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<!-- Author: Mingtao Li <mingtao@xjtu.edu.cn> -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- 语法点 `<domain>` + `<equation domain="z|z.start|z.end">` + `partial`/`integral` + `water_*`。
+     规范条文：§7（方程类别与语义 · 附录 O 分布域三件套）。 -->
+<esml xmlns="https://www.ai4energy.cn/esml/v1" schema="esml/v1" name="V21_DomainBoilingChannel1D">
+  <metadata>
+    <author>AI4Energy ESML Engine Team</author>
+    <description>1D heated boiling channel using symbolic domain, partial, integral, and built-in differentiable water properties.</description>
+  </metadata>
+
+  <domains>
+    <domain name="z" lowerBound="0.0" upperBound="4.0">
+      <discretization method="fvm_upwind" intervals="12"/>
+    </domain>
+  </domains>
+
+  <modelTypes>
+    <modelType name="BoilingChannel1D" discipline="fluid">
+      <parameters>
+        <parameter name="P" type="real" default="7.0e6"/>
+        <parameter name="m_dot" type="real" default="1.2"/>
+        <parameter name="q_lin" type="real" default="2.5e5"/>
+        <parameter name="h_in" type="real" default="1.10e6"/>
+        <parameter name="L" type="real" default="4.0"/>
+      </parameters>
+      <variables>
+        <variable name="h" type="real" role="algebraic" distribution="z" initial="1.3e6" lowerBound="1.0e5" upperBound="4.0e6"/>
+        <variable name="x_eq" type="real" role="algebraic" distribution="z" initial="0.1"/>
+        <variable name="alpha" type="real" role="algebraic" distribution="z" initial="0.2" lowerBound="0.0" upperBound="1.0"/>
+        <variable name="T_sat" type="real" role="algebraic" initial="559.0"/>
+        <variable name="alpha_avg" type="real" role="algebraic" initial="0.2"/>
+        <variable name="h_avg" type="real" role="algebraic" initial="1.4e6"/>
+      </variables>
+      <equations>
+        <equation>T_sat = water_tsat(P)</equation>
+        <equation domain="z.start">h = h_in</equation>
+        <equation domain="z">m_dot * partial(h, z) = q_lin</equation>
+        <equation domain="z">x_eq = 0.5 * (((h - water_hf(P)) / water_hfg(P)) + sqrt(((h - water_hf(P)) / water_hfg(P)) * ((h - water_hf(P)) / water_hfg(P)) + 1.0e-4))</equation>
+        <equation domain="z">alpha = (x_eq * water_rho_l(P)) / (x_eq * water_rho_l(P) + (1.0 - x_eq) * water_rho_v(P))</equation>
+        <equation>alpha_avg = integral(alpha, z) / L</equation>
+        <equation>h_avg = integral(h, z) / L</equation>
+      </equations>
+    </modelType>
+  </modelTypes>
+
+  <systems>
+    <system name="BoilingChannelSystem">
+      <instances>
+        <instance name="ch" type="BoilingChannel1D"/>
+      </instances>
+    </system>
+  </systems>
+</esml>
