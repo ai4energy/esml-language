@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!-- Author: Mingtao Li <mingtao@xjtu.edu.cn> -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- 语法点 `<domain>` + `<equation domain="r|r.start">` + `partial`/`integral`（多相流气泡粒径分布 PBE）。
+     规范条文：§7（方程类别与语义 · 附录 O 分布域三件套）。 -->
+<esml xmlns="https://www.ai4energy.cn/esml/v1" schema="esml/v1" name="V21_PBE_BubblePSD">
+  <metadata>
+    <author>AI4Energy ESML Engine Team</author>
+    <description>Multiphase bubbly-flow Population Balance Equation (PBE) for bubble radius PSD and total interfacial area integral using symbolic domain + partial + integral.</description>
+  </metadata>
+
+  <domains>
+    <domain name="r" lowerBound="0.0005" upperBound="0.005">
+      <discretization method="fvm_upwind" intervals="12"/>
+    </domain>
+  </domains>
+
+  <modelTypes>
+    <modelType name="BubblePBE" discipline="fluid">
+      <parameters>
+        <parameter name="G" type="real" default="1.5e-4"/>
+        <parameter name="k_d" type="real" default="0.05"/>
+        <parameter name="B0" type="real" default="2.0e6"/>
+        <parameter name="r_char" type="real" default="0.0015"/>
+        <parameter name="n_nuc" type="real" default="1.0e8"/>
+      </parameters>
+      <variables>
+        <variable name="n" type="real" role="state" distribution="r" initial="5.0e7" lowerBound="0.0"/>
+        <variable name="M0" type="real" role="algebraic" initial="2.0e5"/>
+        <variable name="A_int" type="real" role="algebraic" initial="5.0"/>
+        <variable name="alpha_g" type="real" role="algebraic" initial="0.01"/>
+      </variables>
+      <equations>
+        <equation domain="r.start">Der(n) = (n_nuc - n) / 0.1</equation>
+        <equation domain="r">Der(n) + partial(G * n, r) = B0 * exp(-r / r_char) - k_d * n</equation>
+        <equation>M0 = integral(n, r)</equation>
+        <equation>A_int = integral(4.0 * 3.141592653589793 * r * r * n, r)</equation>
+        <equation>alpha_g = integral(4.1887902047863905 * r * r * r * n, r)</equation>
+      </equations>
+    </modelType>
+  </modelTypes>
+
+  <systems>
+    <system name="BubblePBESystem">
+      <instances>
+        <instance name="pbe" type="BubblePBE"/>
+      </instances>
+    </system>
+  </systems>
+</esml>

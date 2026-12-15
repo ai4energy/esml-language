@@ -1602,3 +1602,18 @@ CASE/多区/滞回：配 SELECTOR + `<events><when>`(STN)，方程用 `ifelse(se
    task / schedule 都共享
    `name + type/kind + description + 坐标引用` 的统一元数据骨架。
 4. 结构调整应逐项进行，每一步都保持语义与数值结果不变，避免静默漂移。
+
+## 附录 O — 分布域三件套（`<domain>` + `partial` + `integral`）与可插拔离散选项（v2.1）
+
+遵循「语言核心纯符号、离散格式可插拔」原则：
+
+1. **唯一规范声明（复用 `DomainType` 与 `EquationType/@domain`）**：
+   - 分布域声明复用 `<domain name="z" lowerBound="0" upperBound="L"><discretization method="fvm_upwind|bfdm|cfdm" intervals="N"/></domain>`，其中 `method` 为开放式插件标识符（由编译器 `DiscretizationRegistry` 静态校验，不裂变为封闭语言关键字）。
+   - 分布域方程与边界方程统一通过 `<equation domain="z">`、`<equation domain="z.start">`、`<equation domain="z.end">` 显式标注作用域（严禁另设 `boundary=` 等兼容别名）；编译器静态校验边界标签与离散方法配对完整性。
+2. **分布域符号算子与内置可微函数**：
+   - 分布域算子：`partial(u, z)`（一阶偏导）、`partial2(u, z)`（二阶偏导）、`integral(expr, z)`（分布域积分，同时覆盖 1D/正交 2D 空间 PDE 与多相流粒径/气泡分布群体衡算 PBE）。
+   - 双向流股算子：`smoothUpwind` / `smoothActualStream`（配合 `portRole="stream"` 端口处理倒流迎风）。
+   - 内置 $C^\infty$ 可微饱和水/蒸汽物性：`water_tsat(P)`、`water_hf(P)`、`water_hfg(P)`、`water_rho_l(P)`、`water_rho_v(P)`（提供解析一阶导供稀疏雅可比使用）。
+3. **变量物理域上下界**：
+   - 统一使用 `<variableType>` / `<variable>` 上的规范 `lowerBound` / `upperBound`（严禁引入 `min`/`max` 别名），求解器线搜索按此执行物理域防越界保护。
+

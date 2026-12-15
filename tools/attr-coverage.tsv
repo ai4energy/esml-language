@@ -8,7 +8,7 @@
 #         covered ⇒ 不算缺（登记来源在 attr-acceptance.tsv，本闸只核闭合）。
 # 方向 B：by-design ⇒ 警告；落在 anyAttribute 宿主上的未声明属性 ⇒ 宽松放行（by-design，机判）。
 # 台账行必须与当天重算差集闭合：补了示例/声明 ⇒ 删行或改 verdict；闸门机判闭合，过时即红。
-# 共 9 行
+# 共 8 行
 # pending：0 行（全部 covered / by-design，无 pending；方向 A 零示例 8 个：8 个 covered 指向
 # attr-acceptance.tsv（W25 derivative-analytic.esml 落了 @order 示例，原 @order by-design 行已删；
 # transition-attrs.esml 落了 @synchronize 示例，原 @synchronize covered 行已删）；
@@ -19,7 +19,6 @@
 # 且 basic:184-186 注释明说 method/order 是「扩展属性、不参与求解语义」⇒ by-design（不是编的，见 evidence 行号）。
 attribute	@aPart	covered	engine-debt	零示例；attr-acceptance.tsv 已裁决（connection，rejected-f7/engine-debt）⇒ 登记来源在那，本行只核闭合
 attribute	@bPart	covered	engine-debt	零示例；attr-acceptance.tsv 已裁决（connection，rejected-f7/engine-debt）⇒ 登记来源在那，本行只核闭合
-attribute	@domain	covered	engine-debt	零示例；attr-acceptance.tsv 已裁决（instance/modelType/system，no-example；portType，rejected-legacy）⇒ 登记来源在那
 attribute	@nominal	covered	engine-debt	零示例；attr-acceptance.tsv 已裁决（variable，rejected-f7/engine-debt）⇒ 登记来源在那，本行只核闭合
 attribute	@param	covered	engine-debt	零示例；attr-acceptance.tsv 已裁决（set，no-example/engine-debt）⇒ 登记来源在那，本行只核闭合
 attribute	@phase	covered	engine-debt	零示例；attr-acceptance.tsv 已裁决（clock，rejected-f7/engine-debt）⇒ 登记来源在那，本行只核闭合
