@@ -1617,3 +1617,21 @@ CASE/多区/滞回：配 SELECTOR + `<events><when>`(STN)，方程用 `ifelse(se
 3. **变量物理域上下界**：
    - 统一使用 `<variableType>` / `<variable>` 上的规范 `lowerBound` / `upperBound`（严禁引入 `min`/`max` 别名），求解器线搜索按此执行物理域防越界保护。
 
+
+## 附录 P — 工业级诊断与错误码规范（`ESML-<P/S/T/U/L/N/F/K/I><3位>`）
+
+为满足工业仿真排障、工作台流程图定位与 AI 大模型精准自愈需求，ESML 编译器、求解器与扩展运行时对外输出的全部诊断信息遵循统一编码契约，**严禁向终端用户泄露内部设计草稿编号（如 `ADR-xx`）或口语化实现细节**：
+
+1. **定长分段编码规则**：`ESML-<子系统1大写字母><3位数字>`（编号一经发布永不复用）：
+   - `ESML-P0xx`：**Parse**（XML 语法、未知标签、非法属性）
+   - `ESML-S1xx`：**Schema**（XSD 静态结构、分区 ID `S110`、端口角色与连接拓扑）
+   - `ESML-T2xx`：**Type**（张量广播形状 `T202`、变量类型与角色冲突）
+   - `ESML-U3xx`：**Units**（SI 量纲失配 `U301`、未声明单位、非 SI 偏移单位违规）
+   - `ESML-L4xx`：**Lowering**（展平 DOF 自由度失衡、`<domain>` 离散与边界缺失、BLT 奇异块、AOT 字节一致校验 `L401`）
+   - `ESML-N5xx`：**Numerical**（Newton 发散/NaN、BDF 步长下限拒绝、雅可比奇异、`<when>` 抖动、数值内核边界 `N547`）
+   - `ESML-F6xx`：**FFI**（MMProps 物性非有限值 `F601`、BYOSL 动态库加载与 ABI 失配）
+   - `ESML-K7xx`：**Tasks**（七大任务优化不可行、MBDoE FIM 奇异、ROM 域外推越界）
+   - `ESML-I9xx`：**Info**（非阻断工程规范提示，如缺 `<system name="Demo">` `I901`、隐式合成类型 `I902`）
+   - 数字位语义：`00–49` 为阻断性 **Error**，`50–89` 为 **Warning**，`90–99` 为 **Hint/Note**。
+2. **五字段结构化诊断契约（CLI + JSON 双栖）**：
+   - 每条诊断应包含 `code`、`severity`、`span`（`file` / `line` / `col` / `element`）、`message`（客观机理原因）与 `hint`（可执行修复建议），供 CLI、工作台 2D/2.5D 流程图高亮标红及 AI 修复引擎统一消费。
