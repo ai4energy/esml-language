@@ -1,8 +1,10 @@
 # esml-language — ESML (Energy System Modeling Language) Open Standard
 
-**ESML (Energy System Modeling Language)** is an **open, declarative, equation-based modeling standard** for multi-energy, power, thermal, and chemical process systems.
+**ESML (Energy System Modeling Language)** is an **open, declarative, equation-based modeling standard** (Apache-2.0) for multi-energy, power, thermal, and chemical process systems.
 
-**ESML Open Standard v3.0** defines a minimal, orthogonal **5-Pillar Semantic Kernel + 3 Non-Axiomatic Boundary Contracts** covering **`142` canonical elements** and **`10` task kinds**, with a **lossless dual-surface architecture** (compact text primary surface **ESML-T** `.esml` $\leftrightarrow$ canonical XML interchange surface `.esml.xml`), structured `[ESML-*]` diagnostic contracts, a complete machine-readable Single Source of Truth (SSOT), and **open conformance test cases** verifiable by conforming ESML engines (such as `esml-engine`).
+**ESML Open Standard v3.0** unifies **5 minimal orthogonal modeling pillars + 3 non-axiomatic boundary contracts** into a single semantic kernel and lossless dual-surface specification (compact text **ESML-T** `.esml` $\leftrightarrow$ canonical XML `.esml.xml`), achieving scope-bounded semantic completeness across steady-state, continuous/hybrid DAE & synchronous-clock dynamics, and optimization/decision studies (`142` standard elements, `10` task kinds, `60/60` conformance verified on conforming reference implementations such as `esml-engine`, with explicit non-goals outside scope such as 3D CFD, high-frequency EMT, and real-time HIL).
+
+> **中文概要**：**ESML v3.0** 是一个面向能源与过程系统的开放建模标准（Apache-2.0）：由 **5 个最小正交建模支柱 + 3 个边界契约** 构成单一语义内核与双表面规范（紧凑文本 `.esml` $\leftrightarrow$ 规范 XML `.esml.xml` 同构），在其声明的稳态、动态（DAE/混合事件/同步时钟）与优化决策范围内实现语义完备，覆盖 **142 个标准元素、10 类任务**，参考实现已通过 **60/60 一致性验证**。
 
 > **Open Standard Boundary**:
 > - `esml-language` is strictly a **pure open specification, schema, and conformance test-case repository** (`0` solver code, `0` reference interpreter). Any conforming ESML engine (such as `esml-engine`) validates compliance directly against [`spec/`](spec/), [`xsd/v3/`](xsd/v3/), and [`conformance/`](conformance/).
@@ -84,4 +86,4 @@ make check
 
 ## License
 
-MIT — see [`LICENSE.md`](LICENSE.md).
+Apache License 2.0 — see [`LICENSE.md`](LICENSE.md). (The preserved legacy `v2.1.0-legacy-xml` archive tag remains under its original MIT License.)
