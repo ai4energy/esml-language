@@ -1,0 +1,29 @@
+esml P4DaeOdeSimulate version "3.0.0"
+
+meta {
+  title "P4 positive: Continuous DAE/ODE with der(), initial, and init_eq"
+  description "First-order RC/thermal decay with algebraic output verifies exact analytical exp(-t/tau)."
+}
+
+import "esml.std@3"
+
+model FirstOrderDecay (discipline=thermal) {
+  param tau : Time [s] = 2.0
+  param tAmb : Temperature [K] = 300.0
+  param t0 : Temperature [K] = 400.0
+  state var T : Temperature [K] init 400.0
+  var excess : TemperatureDifference [deltaK] init 100.0
+  init_eq ic_T: T = t0
+  eq ode_T: tau * der(T) = tAmb - T
+  eq alg_excess: excess = T - tAmb
+}
+
+system Sys {
+  inst blk : FirstOrderDecay
+}
+
+task t_sim : simulate (system=Sys) {
+  tspan 0s .. 2.0s
+  obs blk.T [K]
+  obs blk.excess [deltaK]
+}

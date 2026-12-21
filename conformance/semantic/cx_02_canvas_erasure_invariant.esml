@@ -1,0 +1,52 @@
+esml CxCanvasErasureInvariant version "3.0.0"
+
+meta {
+  title "Contract C3 positive: Non-semantic canvas/symbol/overlay erasure invariance"
+  description "Model carrying full esml.ext.canvas annotations must produce bit-identical (0-ULP) results when canvas blocks are stripped."
+}
+
+import "esml.std@3"
+ext "esml.ext.canvas" (tier=official, required=false)
+
+portType FlowLine (family=fluid) {
+  potential P : Pressure [bar] init 1.0
+  flow mDot : MassFlow [kg/s] init 0.0
+}
+
+model Src (discipline=fluid) {
+  param pSet : Pressure [bar] = 3.0
+  port out : FlowLine (outlet)
+  eq fix_p: out.P = pSet
+  symbol (equipmentClass=source, viewMode=iso2d, w=40.0, h=40.0) {
+    anchor out (side=right, offset=0.5, nozzle=flange)
+  }
+}
+
+model Drop (discipline=fluid) {
+  param dp : Pressure [bar] = 0.5
+  param mSet : MassFlow [kg/s] = 2.0
+  port inn : FlowLine (inlet)
+  var pOut : Pressure [bar] init 2.5
+  eq eq_m: inn.mDot = mSet
+  eq eq_p: pOut = inn.P - dp
+  symbol (equipmentClass=valve, viewMode=iso2d, w=40.0, h=40.0) {
+    anchor inn (side=left, offset=0.5, nozzle=flange)
+  }
+}
+
+system PipeSys {
+  inst s : Src
+  inst d : Drop
+  connect c1 : s.out -> d.inn
+  canvas (grid=10, w=640.0, h=320.0, theme=isa101Silent) {
+    group main_zone (label="Main Line", x=20.0, y=20.0, w=400.0, h=200.0)
+    node s (x=80.0, y=100.0, rot=0.0, mirrorX=false, mirrorY=false, zIndex=1)
+    node d (x=240.0, y=100.0, rot=0.0, mirrorX=false, mirrorY=false, zIndex=1)
+    edge c1 (waypoints="120,120;240,120", medium=water)
+    overlay d.pOut (kind=badge, x=260.0, y=80.0, format="{:.2f} bar")
+  }
+}
+
+task t_steady : steady (system=PipeSys) {
+  obs d.pOut [bar]
+}

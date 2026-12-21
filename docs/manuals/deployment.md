@@ -38,7 +38,7 @@ git status --short          # 只应含本仓改动
 ```sh
 git tag -a vX.Y.Z -m "ESML language vX.Y.Z"
 git push origin main
-git push origin vX.Y.Z        # 若配双远端则同步推 ai4energy 与 ai4ecom
+git push ai4energy vX.Y.Z
 ```
 
 版本号只增不改；破坏性语义变更走主版本，并在 `SPEC.md` 写明迁移。

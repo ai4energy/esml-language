@@ -1,0 +1,25 @@
+esml P5NegCheckFailRuntime version "3.0.0"
+
+meta {
+  title "P5b runtime negative: Failing quantitative check must exit non-zero with [ESML-E001]"
+  description "Passes compile-time check, then deliberately violates check tolerance at runtime to verify fail-loud enforcement."
+}
+
+import "esml.std@3"
+
+model SteadyTank {
+  param T_set : Temperature [degC] = 70.0
+  var T : Temperature [K] init 300.0
+  eq e1: T = T_set
+}
+
+system Sys {
+  inst hx : SteadyTank
+}
+
+task fail_check : steady (system=Sys) {
+  obs hx.T [degC]
+  checks {
+    check bad_expect : hx.T = 99.0 [degC] (absTol=0.001, relTol=0.0001)
+  }
+}

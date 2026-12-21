@@ -1,0 +1,28 @@
+esml P5NegUndeclaredRandomS130 version "3.0.0"
+
+meta {
+  title "P5 negative: robust_set targeting undeclared random path must emit [ESML-S130]"
+  description "Every robust_set path must be declared in uncertainty { random ... }."
+}
+
+import "esml.std@3"
+
+model SimpleOpt {
+  param d : Real [1] = 5.0
+  param extra : Real [1] = 1.0
+  decision var x : Real [1] in [0.0, 20.0]
+  con c1: x >= d + extra
+  obj min z: x
+}
+
+system Sys {
+  inst m : SimpleOpt
+}
+
+task t_opt : optimize (system=Sys) {
+  select m.z
+  uncertainty {
+    random m.d (stage=recourse)
+    robust_set rs_bad (path="m.extra", kind=box, deviation="0.5")
+  }
+}

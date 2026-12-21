@@ -109,6 +109,8 @@ def enumerate_examples(repo):
             continue
         p = Path(f)
         rel = os.path.relpath(f, str(repo)).replace(os.sep, "/")
+        if rel.startswith(("conformance/", "spec/")):
+            continue
         txt = p.read_text(encoding="utf-8", errors="replace")
         if is_negative(p, txt):
             continue

@@ -1,0 +1,44 @@
+esml P5BilevelStackelberg version "3.0.0"
+
+meta {
+  title "P5 positive: Bilevel Stackelberg optimization with explicit leader/follower coupling"
+  description "Minimal linear Stackelberg problem verifying leader/follower/map strongDuality lowering."
+}
+
+import "esml.std@3"
+
+model LeaderM (discipline=market) {
+  param yIn : Real [1] = 0.0
+  decision var x : Real [1] in [0.0, 10.0]
+  obj min obj_l: x + yIn
+}
+
+model FollowerM (discipline=market) {
+  param xIn : Real [1] = 0.0
+  decision var y : Real [1] in [0.0, 10.0]
+  con couple: xIn + y >= 6.0
+  obj min obj_f: 2.0 * y
+}
+
+system LSys {
+  inst l : LeaderM
+}
+
+system FSys {
+  inst f : FollowerM
+}
+
+task t_bilevel : optimize {
+  bilevel (optimism=optimistic) {
+    leader (system=LSys, objective=l.obj_l)
+    follower (system=FSys, objective=f.obj_f)
+    map l.x -> f.xIn
+    map f.y -> l.yIn
+  }
+  solver kktMpec {
+    bilevelReformulation = "strongDuality"
+    mipRelGap = "1e-6"
+  }
+  obs l.x [1]
+  obs f.y [1]
+}

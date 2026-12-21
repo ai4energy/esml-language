@@ -1,0 +1,45 @@
+esml P1CustomUnitsTypes version "3.0.0"
+
+meta {
+  title "P1 positive: Custom SI-anchored units, affine units, quantity types, and PressureDifference"
+  description "Verifies user-defined units/unit (linear + affine) and types/type plus F-04 PressureDifference lowering to canonical SI."
+}
+
+import "esml.std@3"
+
+units {
+  unit psi = 6894.757293168 Pa
+  unit psig = 6894.757293168 Pa + 101325.0 (affine=true)
+  unit Btu_h = 0.29307107 W
+  unit kBtu_h = 1000.0 Btu_h
+  unit degF = 0.5555555555555556 K + 255.37222222222223 (affine=true)
+  unit W_K = 1.0 W/K
+}
+
+types {
+  type ThermalCond [W_K] in [0.0, 100000.0]
+  type ImperialPower [kBtu_h] in [0.0, 100000.0]
+  type ProcessTempF [degF] (affine=true) in [32.0, 1000.0] default 68.0
+  type ValveState enum [closed, open] default open
+}
+
+model CustomUnitExchanger {
+  param UA : ThermalCond = 200.0
+  param T_cold : ProcessTempF = 68.0
+  param q_duty : ImperialPower = 34.12141633
+  param p_in : Pressure [psig] = 100.0
+  param dp_drop : PressureDifference [psi] = 5.0
+  var T_hot : ProcessTempF in [68.0, 900.0] init 150.0
+  var p_out : Pressure [Pa] in [100000.0, 2000000.0] init 700000.0
+  eq eq_heat: UA * (T_hot - T_cold) = q_duty
+  eq eq_press: p_out = p_in - dp_drop
+}
+
+system Sys {
+  inst hx : CustomUnitExchanger
+}
+
+task t_steady : steady (system=Sys) {
+  obs hx.T_hot [K]
+  obs hx.p_out [Pa]
+}

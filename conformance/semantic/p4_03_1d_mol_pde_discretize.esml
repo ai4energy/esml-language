@@ -1,0 +1,28 @@
+esml P4MolPdeDiscretize version "3.0.0"
+
+meta {
+  title "P4 positive: 1D continuous spatial domain + partial() + discretize (MOL)"
+  description "1D transient advection equation discretized via finite-volume upwind into L4FlatIr."
+}
+
+import "esml.std@3"
+
+set z : continuous in [0.0, 1.0] m
+
+model AdvectionPipe (discipline=thermal) {
+  param uVel : Velocity [m/s] = 1.0
+  param tIn : Temperature [K] = 350.0
+  state var T[z] : Temperature [K] init 300.0
+  eq bc_in (at=z.start): T = tIn
+  eq pde_adv (over x in z): der(T) + uVel * partial(T, z) = 0.0
+}
+
+system Sys {
+  inst pipe : AdvectionPipe
+}
+
+task t_sim : simulate (system=Sys) {
+  tspan 0s .. 2.0s
+  discretize z (method=fvmUpwind, intervals=5)
+  obs pipe.T [K]
+}

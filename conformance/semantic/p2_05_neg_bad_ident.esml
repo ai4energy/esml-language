@@ -1,0 +1,21 @@
+esml P2NegBadIdent version "3.0.0"
+
+meta {
+  title "P2 negative: Identifier containing forbidden double underscore '__' must emit [ESML-P004]"
+  description "SSOT forbidSubstrings=['__'] rejects double underscores in identifiers."
+}
+
+import "esml.std@3"
+
+model BadIdent {
+  var bad__name : Real [1] init 1.0
+  eq e1: bad__name = 2.0
+}
+
+system Sys {
+  inst m : BadIdent
+}
+
+task t_steady : steady (system=Sys) {
+  obs m.bad__name [1]
+}

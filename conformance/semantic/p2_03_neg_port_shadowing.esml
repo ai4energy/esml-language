@@ -1,0 +1,28 @@
+esml P2NegMissingRequiredAttr version "3.0.0"
+
+meta {
+  title "P2 negative: Missing required keyCols on table-backed set must emit [ESML-P004]"
+  description "A table-backed set missing keyCols violates required structural schema attributes."
+}
+
+import "esml.std@3"
+
+table nodes {
+  col id (symbol, key)
+  row [N1]
+}
+
+set BadSet (sourceTable="nodes")
+
+model Dummy {
+  var x : Real [1] init 1.0
+  eq e1: x = 1.0
+}
+
+system Sys {
+  inst d : Dummy
+}
+
+task t_steady : steady (system=Sys) {
+  obs d.x [1]
+}

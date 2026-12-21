@@ -1,0 +1,22 @@
+esml P4NegClockTypingS146 version "3.0.0"
+
+meta {
+  title "P4 negative: Cyclic derived clock declarations must fail [ESML-S146]"
+}
+
+model BadClockCycle {
+  param tau : Time [s] = 1.0
+  state var x : Real init 0.0
+  clock c1 (kind=subSampled, base=c2, factor=2)
+  clock c2 (kind=subSampled, base=c1, factor=2)
+  eq e1: tau * der(x) = -x
+}
+
+system S {
+  inst m : BadClockCycle
+}
+
+task t_sim : simulate (system=S) {
+  tspan 0s .. 1s
+  obs m.x
+}

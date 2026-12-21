@@ -1,0 +1,23 @@
+esml P5NegStructuralReleaseBoundsS129 version "3.0.0"
+
+meta {
+  title "P5 negative: Inverted task release bounds must emit [ESML-S129]"
+  description "Releasing a variable with lower > upper violates structural task validity and emits ESML-S129."
+}
+
+import "esml.std@3"
+
+model Simple {
+  decision var x : Real [1] in [0.0, 10.0]
+  obj min z: x
+}
+
+system Sys {
+  inst m : Simple
+}
+
+task t_opt : optimize (system=Sys) {
+  select m.z
+  release m.x in [10.0, 2.0]
+  obs m.x [1]
+}

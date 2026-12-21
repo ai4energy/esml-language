@@ -1,0 +1,41 @@
+esml P5SingleModelMultiTask version "3.0.0"
+
+meta {
+  title "P5 positive: One physical model deriving steady, simulate, and optimize"
+  description "Demonstrates the single-model multi-task axiom with zero physics duplication across steady, simulate, and optimize."
+}
+
+import "esml.std@3"
+
+model ThermalRoom (discipline=thermal) {
+  param tau : Time [s] = 50.0
+  param qRef : Power [W] = 2.0
+  param dTRef : TemperatureDifference [deltaK] = 1.0
+  param tAmb : Temperature [K] = 290.0
+  param tTarget : Temperature [K] = 300.0
+  param qHeat : Power [W] = 20.0
+  state var T : Temperature [K] in [280.0, 340.0] init 295.0
+  eq energy: tau * der(T) = (qHeat / qRef) * dTRef - (T - tAmb)
+  con min_comfort: T >= tTarget
+  obj min heat_effort: qHeat
+}
+
+system RoomSys {
+  inst r : ThermalRoom
+}
+
+task t_steady : steady (system=RoomSys) {
+  obs r.T [K]
+}
+
+task t_sim : simulate (system=RoomSys) {
+  tspan 0s .. 10.0s
+  obs r.T [K]
+}
+
+task t_opt : optimize (system=RoomSys) {
+  release r.qHeat in [0.0, 100.0] [W]
+  select r.heat_effort
+  obs r.qHeat [W]
+  obs r.T [K]
+}

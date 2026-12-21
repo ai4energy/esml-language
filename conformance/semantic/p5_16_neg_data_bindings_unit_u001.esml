@@ -1,0 +1,33 @@
+esml P5NegDataBindingsUnit version "3.0.0"
+
+meta {
+  title "P5b negative: dataBindings column/target unit mismatch must emit [ESML-U001]"
+  description "Verifies L3 dimensional compatibility guard when binding a Pressure column to a Temperature path."
+}
+
+import "esml.std@3"
+
+table BadExp {
+  col t : Time [s] (key)
+  col p_meas : Pressure [bar]
+  row [0.0, 2.0]
+  row [10.0, 3.0]
+}
+
+model Tank {
+  param tau : Time [s] = 10.0
+  state var T : Temperature [K] init 300.0
+  eq e1: tau * der(T) = 320.0 K - T
+}
+
+system Sys {
+  inst tank : Tank
+}
+
+task bad_bind : validate (system=Sys) {
+  tspan 0s .. 10s
+  data_bindings {
+    bind BadExp.p_meas -> tank.T
+  }
+  obs tank.T [K]
+}

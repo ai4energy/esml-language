@@ -1,0 +1,43 @@
+esml CxCrossPillarBessMicrogrid version "3.0.0"
+
+meta {
+  title "Cross-Pillar positive: P1+P2+P3+P4+P5 unified microgrid BESS dispatch and thermal check"
+  description "Combines P1 units (kW/kWh/CUR/kWh), P2 time set + instances, P3 MILP constraints + objective, P4 time-indexed storage dynamics, and P5 optimize task."
+}
+
+import "esml.std@3"
+
+set T : time (start=0.0, sampleStep="1h", count=4)
+
+model BessMicrogrid (discipline=electrical) {
+  param price[T] : EnergyPrice [CUR/kWh] = [0.20, 0.50, 0.80, 0.30]
+  param pLoad[T] : Power [kW] = [10.0, 15.0, 20.0, 10.0]
+  param pMax : Power [kW] = 10.0
+  param eInit : Energy [kWh] = 10.0
+  param eta : Real [1] = 0.95
+  decision var pGrid[T] : Power [kW] in [0.0, 40.0]
+  decision var pCh[T] : Power [kW] in [0.0, 10.0]
+  decision var pDis[T] : Power [kW] in [0.0, 10.0]
+  decision var soc[T] : Energy [kWh] in [2.0, 20.0]
+  decision discrete var uCh[T] : Flag
+  con bal (over t in T): pGrid[t] + pDis[t] - pCh[t] = pLoad[t]
+  con ch_lim (over t in T): pCh[t] <= pMax * uCh[t]
+  con dis_lim (over t in T): pDis[t] <= pMax * (1.0 - uCh[t])
+  con soc_0: soc[first(T)] = eInit + (eta * pCh[first(T)] - pDis[first(T)] / eta) * dt(T)
+  con soc_step (over t in T | ord(t, T) > 1.0): soc[t] = soc[prev(t)] + (eta * pCh[t] - pDis[t] / eta) * dt(T)
+  con soc_end: soc[last(T)] >= eInit
+  obj min total_cost: sum(t in T, price[t] * pGrid[t] * dt(T))
+}
+
+system MicroSys {
+  inst mg : BessMicrogrid
+}
+
+task t_opt : optimize (system=MicroSys) {
+  select mg.total_cost
+  solver pureMilp {
+    mipRelGap = "1e-6"
+  }
+  obs mg.pGrid [kW]
+  obs mg.soc [kWh]
+}

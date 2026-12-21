@@ -97,6 +97,9 @@ def repo_used_attrs(repo):
     for f in glob.glob(os.path.join(str(repo), "**", "*.esml"), recursive=True):
         if "/.git/" in f:
             continue
+        rel = os.path.relpath(f, str(repo)).replace(os.sep, "/")
+        if rel.startswith(("conformance/", "spec/")):
+            continue
         txt = Path(f).read_text(encoding="utf-8", errors="replace")
         txt = re.sub(r"<!--.*?-->", "", txt, flags=re.S)
         used |= set(re.findall(r'[\s"](\w+)=\s*"', txt))

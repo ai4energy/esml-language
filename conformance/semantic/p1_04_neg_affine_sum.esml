@@ -1,0 +1,23 @@
+esml P1NegAffineSum version "3.0.0"
+
+meta {
+  title "P1 negative: Illegal affine addition of two degC temperatures must emit [ESML-U002]"
+  description "Adding two affine Temperature points violates affine torsor typing."
+}
+
+import "esml.std@3"
+
+model BadAffine (discipline=thermal) {
+  param t1 : Temperature [degC] = 20.0
+  param t2 : Temperature [degC] = 30.0
+  var tSum : Temperature [K] init 300.0
+  eq illegal_sum: tSum = t1 + t2
+}
+
+system Sys {
+  inst m : BadAffine
+}
+
+task t_steady : steady (system=Sys) {
+  obs m.tSum [K]
+}

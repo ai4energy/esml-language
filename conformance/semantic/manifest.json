@@ -1,0 +1,804 @@
+{
+  "schema": "esml/semantic-conformance-manifest/v3",
+  "standard": "ESML v3.0.0",
+  "surface": "ESML-T (.esml) <-> Canonical XML (.esml.xml)",
+  "diagnostic_prefix": "ESML-",
+  "total_cases": 60,
+  "cases": [
+    {
+      "id": "p1_01_si_units_steady",
+      "file": "p1_01_si_units_steady.esml",
+      "pillar": "P1",
+      "kind": "pos",
+      "expect_obs": {
+        "htr.hOut [kJ/kg]": [
+          125.0,
+          1e-06
+        ],
+        "htr.pOut [bar]": [
+          1.8,
+          1e-06
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p1_02_affine_degc_barg",
+      "file": "p1_02_affine_degc_barg.esml",
+      "pillar": "P1",
+      "kind": "pos",
+      "expect_obs": {
+        "v.dT [deltaK]": [
+          60.0,
+          1e-09
+        ],
+        "v.pAbs [Pa]": [
+          301325.0,
+          1e-06
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p1_03_neg_dim_mismatch",
+      "file": "p1_03_neg_dim_mismatch.esml",
+      "pillar": "P1",
+      "kind": "neg",
+      "expected_code": "ESML-U001",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p1_04_neg_affine_sum",
+      "file": "p1_04_neg_affine_sum.esml",
+      "pillar": "P1",
+      "kind": "neg",
+      "expected_code": "ESML-U002",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p1_05_neg_missing_unit",
+      "file": "p1_05_neg_missing_unit.esml",
+      "pillar": "P1",
+      "kind": "neg",
+      "expected_code": "ESML-U005",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p1_06_custom_units_types",
+      "file": "p1_06_custom_units_types.esml",
+      "pillar": "P1",
+      "kind": "pos",
+      "expect_obs": {
+        "hx.T_hot [K]": [
+          343.15,
+          0.0001
+        ],
+        "hx.p_out [Pa]": [
+          756326.942851,
+          0.001
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p1_07_neg_custom_affine_u002",
+      "file": "p1_07_neg_custom_affine_u002.esml",
+      "pillar": "P1",
+      "kind": "neg",
+      "expected_code": "ESML-U002",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p1_08_neg_custom_unit_cycle_u005",
+      "file": "p1_08_neg_custom_unit_cycle_u005.esml",
+      "pillar": "P1",
+      "kind": "neg",
+      "expected_code": "ESML-U005",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p2_01_ports_hierarchy_kirchhoff",
+      "file": "p2_01_ports_hierarchy_kirchhoff.esml",
+      "pillar": "P2",
+      "kind": "pos",
+      "expect_obs": {
+        "r2.a.P [bar]": [
+          8.0,
+          1e-06
+        ],
+        "r1.mFlow [kg/s]": [
+          2.0,
+          1e-06
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p2_02_indexed_sets_tables_fn",
+      "file": "p2_02_indexed_sets_tables_fn.esml",
+      "pillar": "P2",
+      "kind": "pos",
+      "expect_obs": {
+        "flt.qTotal [kW]": [
+          650.0,
+          0.001
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p2_03_neg_port_shadowing",
+      "file": "p2_03_neg_port_shadowing.esml",
+      "pillar": "P2",
+      "kind": "neg",
+      "expected_code": "ESML-P004",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p2_04_neg_unresolved_symbol",
+      "file": "p2_04_neg_unresolved_symbol.esml",
+      "pillar": "P2",
+      "kind": "neg",
+      "expected_code": "ESML-T001",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p2_05_neg_bad_ident",
+      "file": "p2_05_neg_bad_ident.esml",
+      "pillar": "P2",
+      "kind": "neg",
+      "expected_code": "ESML-P005",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p2_06_pure_fn_inline",
+      "file": "p2_06_pure_fn_inline.esml",
+      "pillar": "P2",
+      "kind": "pos",
+      "expect_obs": {
+        "u.qFuel [kW]": [
+          200.0,
+          1e-06
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": true
+    },
+    {
+      "id": "p3_01_milp_integrality_bounds",
+      "file": "p3_01_milp_integrality_bounds.esml",
+      "pillar": "P3",
+      "kind": "pos",
+      "expect_obj": [
+        1600.0,
+        0.001
+      ],
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p3_02_complementarity_ifelse",
+      "file": "p3_02_complementarity_ifelse.esml",
+      "pillar": "P3",
+      "kind": "pos",
+      "expect_obs": {
+        "rc.pOut [bar]": [
+          3.0,
+          0.001
+        ],
+        "rc.modeFlag [1]": [
+          2.0,
+          1e-09
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p3_03_gdp_disjunction_logic",
+      "file": "p3_03_gdp_disjunction_logic.esml",
+      "pillar": "P3",
+      "kind": "pos",
+      "expect_obj": [
+        1000.0,
+        0.001
+      ],
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p3_04_pwl_sos_sugar",
+      "file": "p3_04_pwl_sos_sugar.esml",
+      "pillar": "P3",
+      "kind": "pos",
+      "expect_obj": [
+        18.0,
+        0.001
+      ],
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p3_05_alpha_equiv_no_name_bias",
+      "file": "p3_05_alpha_equiv_no_name_bias.esml",
+      "pillar": "P3",
+      "kind": "pos",
+      "expect_equal_obs": [
+        [
+          "phys.hOut [kJ/kg]",
+          "neut.v_x [kJ/kg]"
+        ]
+      ],
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p3_06_neg_logic_nonbool",
+      "file": "p3_06_neg_logic_nonbool.esml",
+      "pillar": "P3",
+      "kind": "neg",
+      "expected_code": "ESML-P004",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p4_01_dae_ode_simulate",
+      "file": "p4_01_dae_ode_simulate.esml",
+      "pillar": "P4",
+      "kind": "pos",
+      "expect_obs": {
+        "blk.T [K]": [
+          336.7879441171442,
+          0.001
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p4_02_hybrid_when_reinit_assign",
+      "file": "p4_02_hybrid_when_reinit_assign.esml",
+      "pillar": "P4",
+      "kind": "pos",
+      "expect_obs": {
+        "b.bounces [1]": [
+          1.0,
+          1e-09
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p4_03_1d_mol_pde_discretize",
+      "file": "p4_03_1d_mol_pde_discretize.esml",
+      "pillar": "P4",
+      "kind": "pos",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p4_04_neg_illegal_reinit_assign",
+      "file": "p4_04_neg_illegal_reinit_assign.esml",
+      "pillar": "P4",
+      "kind": "neg",
+      "expected_code": "ESML-S141",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p4_05_clocks_periodic_pi",
+      "file": "p4_05_clocks_periodic_pi.esml",
+      "pillar": "P4",
+      "kind": "pos",
+      "expect_obs": {
+        "plant.ticks": [
+          101.0,
+          1e-09
+        ],
+        "plant.saw_first": [
+          1.0,
+          1e-09
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": true
+    },
+    {
+      "id": "p4_06_clocks_multirate_event",
+      "file": "p4_06_clocks_multirate_event.esml",
+      "pillar": "P4",
+      "kind": "pos",
+      "expect_obs": {
+        "ctrl.fast_ticks": [
+          10.0,
+          1e-09
+        ],
+        "ctrl.slow_ticks": [
+          4.0,
+          1e-09
+        ],
+        "ctrl.ultra_ticks": [
+          19.0,
+          1e-09
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": true
+    },
+    {
+      "id": "p4_07_neg_clock_typing_s146",
+      "file": "p4_07_neg_clock_typing_s146.esml",
+      "pillar": "P4",
+      "kind": "neg",
+      "expected_code": "ESML-S146",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p4_08_neg_clock_boundary_s147",
+      "file": "p4_08_neg_clock_boundary_s147.esml",
+      "pillar": "P4",
+      "kind": "neg",
+      "expected_code": "ESML-S147",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_01_single_model_multi_task",
+      "file": "p5_01_single_model_multi_task.esml",
+      "pillar": "P5",
+      "kind": "pos",
+      "tasks": [
+        "t_steady",
+        "t_sim",
+        "t_opt"
+      ],
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_02_stochastic_risk_cvar",
+      "file": "p5_02_stochastic_risk_cvar.esml",
+      "pillar": "P5",
+      "kind": "pos",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_03_bilevel_stackelberg",
+      "file": "p5_03_bilevel_stackelberg.esml",
+      "pillar": "P5",
+      "kind": "pos",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_04_neg_solver_leak_s129",
+      "file": "p5_04_neg_solver_leak_s129.esml",
+      "pillar": "P5",
+      "kind": "neg",
+      "expected_code": "ESML-S129",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_05_neg_undeclared_random_s130",
+      "file": "p5_05_neg_undeclared_random_s130.esml",
+      "pillar": "P5",
+      "kind": "neg",
+      "expected_code": "ESML-S130",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_06_task_control_mpc",
+      "file": "p5_06_task_control_mpc.esml",
+      "pillar": "P5a",
+      "kind": "pos",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": true
+    },
+    {
+      "id": "p5_07_task_linearize",
+      "file": "p5_07_task_linearize.esml",
+      "pillar": "P5a",
+      "kind": "pos",
+      "expect_obs": {
+        "d.x [1]": [
+          0.0,
+          1e-09
+        ]
+      },
+      "expect_details_num": {
+        "linearize.A.0.0": [
+          -0.2,
+          1e-12
+        ],
+        "linearize.fd_verification.max_abs_diff_A": [
+          0.0,
+          1e-09
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": true
+    },
+    {
+      "id": "p5_08_checks_perturbation",
+      "file": "p5_08_checks_perturbation.esml",
+      "pillar": "P5b",
+      "kind": "pos",
+      "tasks": [
+        "steady_checks",
+        "sim_param_perturbed"
+      ],
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_09_schedule_multistage",
+      "file": "p5_09_schedule_multistage.esml",
+      "pillar": "P5b",
+      "kind": "pos",
+      "expect_obs": {
+        "vessel.T [K]": [
+          338.39397206,
+          0.001
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_10_rolling_horizon",
+      "file": "p5_10_rolling_horizon.esml",
+      "pillar": "P5b",
+      "kind": "pos",
+      "expect_obj": [
+        410.0,
+        0.001
+      ],
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_11_partitions_cosim",
+      "file": "p5_11_partitions_cosim.esml",
+      "pillar": "P5b",
+      "kind": "pos",
+      "tasks": [
+        "cosim_gs",
+        "cosim_jacobi"
+      ],
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_12_data_bindings_validate",
+      "file": "p5_12_data_bindings_validate.esml",
+      "pillar": "P5b",
+      "kind": "pos",
+      "expect_obs": {
+        "tank.T [K]": [
+          413.53352832,
+          0.001
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": true
+    },
+    {
+      "id": "p5_13_neg_schedule_tspan_conflict_s129",
+      "file": "p5_13_neg_schedule_tspan_conflict_s129.esml",
+      "pillar": "P5b",
+      "kind": "neg",
+      "expected_code": "ESML-S129",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_14_neg_rolling_horizon_stride_s129",
+      "file": "p5_14_neg_rolling_horizon_stride_s129.esml",
+      "pillar": "P5b",
+      "kind": "neg",
+      "expected_code": "ESML-S129",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_15_neg_partitions_overlap_s129",
+      "file": "p5_15_neg_partitions_overlap_s129.esml",
+      "pillar": "P5b",
+      "kind": "neg",
+      "expected_code": "ESML-S129",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_16_neg_data_bindings_unit_u001",
+      "file": "p5_16_neg_data_bindings_unit_u001.esml",
+      "pillar": "P5b",
+      "kind": "neg",
+      "expected_code": "ESML-U001",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_17_neg_check_fail_runtime_e001",
+      "file": "p5_17_neg_check_fail_runtime_e001.esml",
+      "pillar": "P5b",
+      "kind": "neg_run",
+      "expected_code": "ESML-E001",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_18_task_estimate",
+      "file": "p5_18_task_estimate.esml",
+      "pillar": "P5a",
+      "kind": "pos",
+      "expect_obs": {
+        "g.y [1]": [
+          2.0,
+          1e-06
+        ]
+      },
+      "expect_details_num": {
+        "estimate.parameters.g\\.k.value": [
+          2.0,
+          1e-06
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": true
+    },
+    {
+      "id": "p5_19_task_modal",
+      "file": "p5_19_task_modal.esml",
+      "pillar": "P5a",
+      "kind": "pos",
+      "expect_obs": {
+        "d.x [1]": [
+          0.0,
+          1e-09
+        ]
+      },
+      "expect_details_num": {
+        "modal.modes.0.real": [
+          -0.2,
+          1e-12
+        ],
+        "modal.modes.0.damping_ratio": [
+          1.0,
+          1e-12
+        ],
+        "modal.max_eigen_residual": [
+          0.0,
+          1e-12
+        ]
+      },
+      "expect_details_eq": {
+        "modal.stability": "asymptotically_stable"
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": true
+    },
+    {
+      "id": "p5_20_task_sensitivity",
+      "file": "p5_20_task_sensitivity.esml",
+      "pillar": "P5a",
+      "kind": "pos",
+      "expect_obs": {
+        "tank.T [K]": [
+          325.2848223531423,
+          0.001
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": true
+    },
+    {
+      "id": "p5_21_task_surrogate",
+      "file": "p5_21_task_surrogate.esml",
+      "pillar": "P5a",
+      "kind": "pos",
+      "expect_obs": {
+        "hx.T_cold_out [degF]": [
+          134.9223542932654,
+          0.001
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": true
+    },
+    {
+      "id": "p5_22_neg_control_missing_rh_s129",
+      "file": "p5_22_neg_control_missing_rh_s129.esml",
+      "pillar": "P5a",
+      "kind": "neg",
+      "expected_code": "ESML-S129",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_23_neg_sensitivity_missing_pert_s129",
+      "file": "p5_23_neg_sensitivity_missing_pert_s129.esml",
+      "pillar": "P5a",
+      "kind": "neg",
+      "expected_code": "ESML-S129",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_24_project_chain/project",
+      "file": "p5_24_project_chain/project.esml",
+      "pillar": "P5b",
+      "kind": "pos",
+      "expect_obs": {
+        "base_steady.tank.T [K]": [
+          343.15,
+          0.0001
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": true
+    },
+    {
+      "id": "p5_25_neg_project_sha256_d002",
+      "file": "p5_25_neg_project_sha256_d002.esml",
+      "pillar": "P5b",
+      "kind": "neg",
+      "expected_code": "ESML-D002",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "p5_26_bilevel_high_scale_derived_m",
+      "file": "p5_26_bilevel_high_scale_derived_m.esml",
+      "pillar": "P5",
+      "kind": "pos",
+      "expect_obj": [
+        6.0,
+        0.0001
+      ],
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": true
+    },
+    {
+      "id": "p5_27_neg_bilevel_unbounded_s145",
+      "file": "p5_27_neg_bilevel_unbounded_s145.esml",
+      "pillar": "P5",
+      "kind": "neg_run",
+      "expected_code": "ESML-S145",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "c2_01_material_bip_reaction_gibbs",
+      "file": "c2_01_material_bip_reaction_gibbs.esml",
+      "pillar": "Contract-C2",
+      "kind": "pos",
+      "expect_obs": {
+        "r101.outlet.P [bar]": [
+          0.9,
+          1e-06
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": true
+    },
+    {
+      "id": "c2_02_neg_material_method_m004",
+      "file": "c2_02_neg_material_method_m004.esml",
+      "pillar": "Contract-C2",
+      "kind": "neg_run",
+      "expected_code": "ESML-M004",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "cx_01_cross_pillar_bess_microgrid",
+      "file": "cx_01_cross_pillar_bess_microgrid.esml",
+      "pillar": "Cross",
+      "kind": "pos",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    },
+    {
+      "id": "cx_02_canvas_erasure_invariant",
+      "file": "cx_02_canvas_erasure_invariant.esml",
+      "pillar": "Contract-C3",
+      "kind": "pos",
+      "expect_obs": {
+        "d.pOut [bar]": [
+          2.5,
+          0.001
+        ]
+      },
+      "check_bijection": true,
+      "check_canvas_erasure": true,
+      "check_fmt": false
+    },
+    {
+      "id": "cx_03_neg_canvas_dangling",
+      "file": "cx_03_neg_canvas_dangling.esml",
+      "pillar": "Contract-C3",
+      "kind": "neg",
+      "expected_code": "ESML-C002",
+      "check_bijection": true,
+      "check_canvas_erasure": false,
+      "check_fmt": false
+    }
+  ]
+}

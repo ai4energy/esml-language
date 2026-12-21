@@ -1,0 +1,36 @@
+esml P4HybridWhenReinitAssign version "3.0.0"
+
+meta {
+  title "P4 positive: Superdense hybrid events with when, reinit (state), and assign (discrete)"
+  description "Bouncing ball with discrete bounce counter verifying state reinit and discrete assign."
+}
+
+import "esml.std@3"
+
+model BouncingBallCounter (discipline=mechanical) {
+  param g : Acceleration [m/s^2] = 9.81
+  param e : Real [1] = 0.8
+  param hZero : Length [m] = 0.0
+  param hEps : Length [m] = 1e-6
+  state var h : Length [m] in [0.0, 20.0] init 2.0
+  state var v : Velocity [m/s] in [-50.0, 50.0] init 0.0
+  discrete var bounces : Real [1] init 0.0
+  eq kin: der(h) = v
+  eq dyn: der(v) = -g
+  when (h <= hZero) {
+    reinit v = -e * pre(v)
+    reinit h = hEps
+    assign bounces = pre(bounces) + 1.0
+  }
+}
+
+system Sys {
+  inst b : BouncingBallCounter
+}
+
+task t_sim : simulate (system=Sys) {
+  tspan 0s .. 1.0s
+  obs b.h [m]
+  obs b.v [m/s]
+  obs b.bounces [1]
+}

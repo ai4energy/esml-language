@@ -170,7 +170,8 @@ def _xmllint_backend(exe):
 def esml_files():
     out = []
     for p in sorted(REPO.rglob(ESML_GLOB)):
-        if ".git" in p.parts or p.parts[0] == "tools":
+        rel_parts = p.relative_to(REPO).parts
+        if ".git" in p.parts or rel_parts[0] in ("tools", "conformance", "spec"):
             continue
         out.append(p)
     return out

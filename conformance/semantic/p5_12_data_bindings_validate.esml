@@ -1,0 +1,58 @@
+esml P5DataBindingsValidate version "3.0.0"
+
+meta {
+  title "P5a/P5b positive: Tabular dataBindings time-series injection and validate task"
+  description "Verifies dataBindings/bind piecewise-linear input injection and validate task trajectory RMSE/checks."
+}
+
+import "esml.std@3"
+
+units {
+  unit J_K = 1.0 J/K
+  unit W_K = 1.0 W/K
+}
+
+types {
+  type ThermalCap [J_K] in [1.0, 1000000000.0]
+  type ThermalCond [W_K] in [0.0, 1000000.0]
+}
+
+table TankExp {
+  col t : Time [s] (key)
+  col q_in : Power [W]
+  col T_meas : Temperature [K]
+  row [0.0, 0.0, 300.0]
+  row [5.0, 500.0, 310.65306597126334]
+  row [10.0, 1000.0, 336.78794411714424]
+  row [20.0, 2000.0, 413.53352832366127]
+}
+
+model RampThermalTank {
+  param C_th : ThermalCap = 100.0
+  param UA : ThermalCond = 10.0
+  param T_amb : Temperature [K] = 300.0
+  param q_in : Power [W] = 0.0
+  state var T : Temperature [K] init 300.0
+  eq eq_dyn: C_th * der(T) = q_in - UA * (T - T_amb)
+}
+
+system ExpSys {
+  inst tank : RampThermalTank
+}
+
+task validate_ramp : validate (system=ExpSys) {
+  tspan 0s .. 20s
+  data_bindings {
+    bind TankExp.q_in -> tank.q_in
+    bind TankExp.T_meas -> tank.T
+  }
+  solver_params {
+    maxStep = "0.1"
+  }
+  obs tank.T [K]
+  checks {
+    check T_t5 : tank.T = 310.65306597 [K] (atTime="5s", absTol=0.001, relTol=0.0001)
+    check T_t10 : tank.T = 336.78794412 [K] (atTime="10s", absTol=0.001, relTol=0.0001)
+    check T_t20 : tank.T = 413.53352832 [K] (absTol=0.001, relTol=0.0001)
+  }
+}

@@ -1,0 +1,38 @@
+esml P5StochasticRiskCvar version "3.0.0"
+
+meta {
+  title "P5 positive: Two-stage stochastic optimization with uncertainty, scenarios, and CVaR risk"
+  description "Verifies task-level uncertainty and CVaR lifting into deterministic-equivalent LP."
+}
+
+import "esml.std@3"
+
+model NewsvendorPower (discipline=market) {
+  param pDemand : Power [MW] = 10.0
+  param cDa : EnergyPrice [CUR/MWh] = 40.0
+  param cRt : EnergyPrice [CUR/MWh] = 90.0
+  param dtH : Time [h] = 1.0
+  decision var pDa : Power [MW] (stage=first) in [0.0, 30.0]
+  decision var pShort : Power [MW] (stage=recourse) in [0.0, 30.0]
+  con supply (stage=recourse): pDa + pShort >= pDemand
+  obj min cost: (cDa * pDa + cRt * pShort) * dtH
+}
+
+system Sys {
+  inst nv : NewsvendorPower
+}
+
+task t_stoch : optimize (system=Sys) {
+  select nv.cost
+  uncertainty {
+    random nv.pDemand (stage=recourse)
+    scenario low (probability=0.5) {
+      override nv.pDemand = 10.0 [MW]
+    }
+    scenario high (probability=0.5) {
+      override nv.pDemand = 20.0 [MW]
+    }
+  }
+  risk (measure=cvar, alpha=0.5, weight=0.5)
+  obs nv.pDa [MW]
+}

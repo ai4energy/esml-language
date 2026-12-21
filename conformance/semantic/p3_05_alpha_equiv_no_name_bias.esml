@@ -1,0 +1,34 @@
+esml P3AlphaEquivNoNameBias version "3.0.0"
+
+meta {
+  title "P3 positive: Alpha-equivalence invariant (zero variable-name bias)"
+  description "Two structurally identical algebraic sub-models with different identifier names must converge to bit-identical solutions."
+}
+
+import "esml.std@3"
+
+model NamedPhysics (discipline=thermal) {
+  param mFlow : MassFlow [kg/s] = 3.0
+  param hIn : SpecificEnthalpy [kJ/kg] = 100.0
+  param qIn : Power [kW] = 75.0
+  var hOut : SpecificEnthalpy [kJ/kg] init 120.0
+  eq e_bal: mFlow * (hOut - hIn) = qIn
+}
+
+model NeutralAlpha (discipline=thermal) {
+  param p_a : MassFlow [kg/s] = 3.0
+  param p_b : SpecificEnthalpy [kJ/kg] = 100.0
+  param p_c : Power [kW] = 75.0
+  var v_x : SpecificEnthalpy [kJ/kg] init 120.0
+  eq e_bal: p_a * (v_x - p_b) = p_c
+}
+
+system Sys {
+  inst phys : NamedPhysics
+  inst neut : NeutralAlpha
+}
+
+task t_steady : steady (system=Sys) {
+  obs phys.hOut [kJ/kg]
+  obs neut.v_x [kJ/kg]
+}

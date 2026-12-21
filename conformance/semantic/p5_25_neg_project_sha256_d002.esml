@@ -1,0 +1,13 @@
+project BadSha256Study version "3.0.0"
+
+meta {
+  title "P5b negative: systemRef with mismatched sha256 must fail [ESML-D002]"
+}
+
+systemRefs {
+  systemRef Plant = "p5_24_project_chain/models/thermal_tank.esml" (select=TankPlant, sha256="0000000000000000000000000000000000000000000000000000000000000000")
+}
+
+task t_init : steady (system=Plant) {
+  obs tank.T [K]
+}

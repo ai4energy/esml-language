@@ -1,0 +1,56 @@
+esml P5TaskSurrogateHx version "3.0.0"
+
+meta {
+  title "P5a positive: Nonlinear heat exchanger surrogate task with custom units"
+  description "surrogate task fitting polynomial/RBF surrogate with held-out R2/RMSE and custom-unit checks."
+}
+
+units {
+  unit degF = 0.5555555555555556 K + 255.37222222222223 (affine=true)
+  unit Btu_h = 0.29307107 W
+  unit kBtu_h = 1000.0 Btu_h
+  unit W_K = 1.0 W/K
+}
+
+types {
+  type StreamTempF [degF] (affine=true) in [32.0, 600.0] default 150.0
+  type DutyKBtuH [kBtu_h] in [0.0, 5000.0]
+  type ConductanceWK [W_K] in [10.0, 100000.0]
+}
+
+model NonlinearHeatExchanger {
+  param UA : ConductanceWK = 2500.0
+  param C_min : ConductanceWK = 4000.0
+  param T_hot_in : StreamTempF = 212.0
+  param T_cold_in : StreamTempF = 68.0
+  var ntu : Real in [0.01, 20.0] init 0.625
+  var eff : Real in [0.0, 1.0] init 0.45
+  var q_duty : DutyKBtuH in [0.0, 5000.0] init 500.0
+  var T_cold_out : StreamTempF in [68.0, 212.0] init 130.0
+  eq eq_ntu: ntu * C_min = UA
+  eq eq_eff: eff = 1.0 - exp(-ntu)
+  eq eq_duty: q_duty = eff * C_min * (T_hot_in - T_cold_in)
+  eq eq_tout: C_min * (T_cold_out - T_cold_in) = q_duty
+}
+
+system HXPlant {
+  inst hx : NonlinearHeatExchanger
+}
+
+task fit_hx_surrogate : surrogate (system=HXPlant) {
+  perturbation (paths="hx.UA,hx.C_min", delta=0.25)
+  solver_params {
+    degree = "3"
+    deltaMode = "relative"
+    method = "auto"
+    nTest = "10"
+    samples = "24"
+  }
+  obs hx.T_cold_out [degF]
+  obs hx.q_duty [kBtu_h]
+  obs hx.eff
+  checks {
+    check eff_nom : hx.eff = 0.4647385714810097
+    check tout_degF : hx.T_cold_out = 134.9223542932654 [degF] (absTol=0.0001, relTol=0.00001)
+  }
+}

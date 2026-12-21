@@ -1,0 +1,46 @@
+esml P5TaskSensitivityFsaAsa version "3.0.0"
+
+meta {
+  title "P5a positive: Thermal reactor DAE forward & adjoint sensitivity task"
+  description "sensitivity task wired to forward and adjoint DAE sensitivity (FSA + ASA) with checks."
+}
+
+units {
+  unit J_K = 1.0 J/K
+  unit W_K = 1.0 W/K
+}
+
+types {
+  type HeatCapacityJK [J_K] in [1.0, 100000000.0]
+  type ConductanceWK [W_K] in [0.1, 1000000.0]
+}
+
+model ThermalReactor {
+  param C_th : HeatCapacityJK = 5000.0
+  param UA : ConductanceWK = 50.0
+  param Q_in : Power [W] = 2500.0
+  param T_amb : Temperature [K] = 290.0
+  state var T : Temperature [K] init 300.0
+  var Q_loss : Power [W] init 500.0
+  eq eq_energy: C_th * der(T) = Q_in - Q_loss
+  eq eq_loss: Q_loss = UA * (T - T_amb)
+}
+
+system ReactorSys {
+  inst tank : ThermalReactor
+}
+
+task sens_fsa_asa : sensitivity (system=ReactorSys) {
+  tspan 0s .. 100s
+  perturbation (paths="tank.Q_in,tank.UA,tank.T_amb", delta=0.01)
+  solver_params {
+    absTol = "1e-11"
+    method = "both"
+    relTol = "1e-9"
+  }
+  obs tank.T [K]
+  obs tank.Q_loss [W]
+  checks {
+    check T_final : tank.T = 325.2848223531423 [K] (absTol=0.0001)
+  }
+}

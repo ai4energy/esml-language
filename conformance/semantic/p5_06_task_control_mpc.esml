@@ -1,0 +1,33 @@
+esml P5TaskControlMpc version "3.0.0"
+
+meta {
+  title "P5a positive: Closed-loop thermal zone receding-horizon MPC control task"
+  description "control task with rolling_horizon (W=3, S=1) over 6-step time horizon."
+}
+
+set T : time (sampleStep="1h", count=6)
+
+model ThermalZoneMpc {
+  param T_init : Real = 292.0
+  param T_amb : Real = 285.0
+  param T_zone_set : Real = 298.0
+  param alpha : Real = 0.2
+  param beta : Real = 1.5
+  param r_ctrl : Real = 0.02
+  decision var T_zone[T] : Real in [288.0, 308.0] init 296.0
+  decision var u_heat[T] : Real in [0.0, 12.0] init 3.0
+  con dyn_init: T_zone[first(T)] = (1.0 - alpha) * T_init + alpha * T_amb + beta * u_heat[first(T)]
+  con dyn_step (over t in T | ord(t, T) > 1.0): T_zone[t] = (1.0 - alpha) * T_zone[prev(t)] + alpha * T_amb + beta * u_heat[t]
+  obj min mpc_cost: sum(t in T, (T_zone[t] - T_zone_set) * (T_zone[t] - T_zone_set) + r_ctrl * u_heat[t] * u_heat[t])
+}
+
+system ZonePlant {
+  inst zone : ThermalZoneMpc
+}
+
+task mpc_thermal : control (system=ZonePlant) {
+  select zone.mpc_cost
+  rolling_horizon (set=T, window=3, stride=1, carry="zone.T_zone->zone.T_init")
+  obs zone.T_zone
+  obs zone.u_heat
+}

@@ -1,0 +1,29 @@
+esml P4NegIllegalReinitAssign version "3.0.0"
+
+meta {
+  title "P4 negative: reinit on algebraic variable must emit [ESML-S141]"
+  description "Applying reinit to a non-state algebraic variable violates hybrid event typing."
+}
+
+import "esml.std@3"
+
+model BadReinit (discipline=mechanical) {
+  param vNeg : Velocity [m/s] = -1.0
+  param xZero : Length [m] = 0.0
+  param xOne : Length [m] = 1.0
+  state var x : Length [m] init 1.0
+  var y : Length [m] init 1.0
+  eq e1: der(x) = vNeg
+  eq e2: y = x
+  when (x <= xZero) {
+    reinit y = xOne
+  }
+}
+
+system Sys {
+  inst m : BadReinit
+}
+
+task t_sim : simulate (system=Sys) {
+  tspan 0s .. 2.0s
+}

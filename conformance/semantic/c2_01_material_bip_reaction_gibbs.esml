@@ -1,0 +1,105 @@
+// ESML v3.0 conformance model
+// Fixes from adversarial review:
+// - Balanced water-gas shift (WGS) reaction: CO + H2O <-> CO2 + H2 (C:0, H:0, O:0, dMW=0.000 g/mol).
+// - Exact square DOF (9 equations / 9 unknowns in ReactorGibbs): single vector closure materials.gibbsMin
+// replaces duplicated gibbs_eq + gibbs_closure. Qualified RxnNet.nu exposed for balance/kinetics.
+// - Single temperature-approach parameter dTApproach typed TemperatureDifference (unit="deltaK").
+// - Consistent Kirchhoff flow sign: positive INTO component (Inlet.F + Outlet.F = 0).
+// - Explicit materialSlot/reactionsSlot on <model>; concrete bindings on <instance>.
+// - All 6 binary pairs of {CO,H2O,CO2,H2} pinned explicitly (illustrative demo values — replace
+// with verified MMPROPS_DATA DRS overlay for production).
+// - Complete flowsheet with SourceMaterial/SinkMaterial/SourceEnergy, <connections>, and <task kind="steady">.
+// - <extensions> placed immediately after <imports>; v2 emode=0/Pmode=1 branches omitted intentionally.
+
+// 9 scalar unknowns: outlet.F, outlet.h, outlet.P, outlet.w[1..4], tOut, tEval
+// (inlet.* and energy.Q come from upstream ports via Kirchhoff/equality connections).
+esml ReactorGibbsEsmlV3 version "3.0.0"
+
+meta {
+  title "WGS Gibbs equilibrium reactor with typed material package and reaction set"
+  description "Canonical ESML v3.0 model of chemical-reactors/reaction-gibbs.comp.esml."
+  license "LicenseRef-Proprietary"
+  author "ESML Open Standard Contributors"
+}
+
+import "esml.std@3"
+ext "https://ai4energy.cn/ns/esml/ext/materials/v3" (tier=stableExt, required=true)
+
+set Comp = [CO, H2O, CO2, H2]
+
+material SyngasPR (provider=mmprops, method=PR, components=Comp, phases="V", gibbsDuhemGate=consistentOnly, requireFinite=true) {
+  doc "All 6 binary pairs explicitly pinned (Tier-1 explicit-override) for deterministic demo;\nproduction runs supply confined overlayDir + manifest sha256."
+  bip (CO, H2O) = 0.12 (provenance="illustrative demo pin — replace with DRS overlay")
+  bip (CO, CO2) = 0.0 (provenance="illustrative demo pin — replace with DRS overlay")
+  bip (CO, H2) = 0.0 (provenance="illustrative demo pin — replace with DRS overlay")
+  bip (CO2, H2O) = 0.0 (provenance="illustrative demo pin — replace with DRS overlay")
+  bip (CO2, H2) = 0.0 (provenance="illustrative demo pin — replace with DRS overlay")
+  bip (H2, H2O) = 0.0 (provenance="illustrative demo pin — replace with DRS overlay")
+}
+
+reactions WgsNet (components=Comp, checkBalance=true) {
+  doc "Balanced water-gas shift reaction (CO + H2O <-> CO2 + H2)."
+  reaction R1 (stoich="CO:-1,H2O:-1,CO2:1,H2:1", rateKind=gibbs)
+}
+
+portType MaterialStreamComp (family=material) {
+  flow F : MassFlow [kg/s] init 1.0
+  stream w[Comp] : MassFraction [1] init [0.30, 0.40, 0.20, 0.10]
+  stream h : SpecificEnthalpy [kJ/kg] init 100.0
+  potential P : Pressure [bar] init 1.0
+}
+
+model SourceMaterial (discipline=chemical) {
+  // Flow positive INTO component: source injects fSet -> outlet.F = -fSet
+  param fSet : MassFlow [kg/s] = 1.0
+  param hSet : SpecificEnthalpy [kJ/kg] = 100.0
+  param pSet : Pressure [bar] = 1.0
+  param wSet[Comp] : MassFraction [1] = [0.30, 0.40, 0.20, 0.10]
+  port outlet : MaterialStreamComp (outlet)
+  eq src_f: outlet.F = -fSet
+  eq src_h: outlet.h = hSet
+  eq src_p: outlet.P = pSet
+  eq src_w (over i in Comp): outlet.w[i] = wSet[i]
+}
+
+model SinkMaterial (discipline=chemical) {
+  port inlet : MaterialStreamComp (inlet)
+}
+
+model SourceEnergy (discipline=thermal) {
+  param qSet : Power [kW] = 1.0
+  port outlet : EnergyStream (outlet)
+  eq src_q: outlet.Q = -qSet
+}
+
+model ReactorGibbs (discipline=chemical, materialSlot=GasMix, reactionsSlot=RxnNet) {
+  param dTApproach : TemperatureDifference [deltaK] = 10.0
+  param dPSet : Pressure [bar] = 0.1
+  port inlet : MaterialStreamComp (inlet)
+  port outlet : MaterialStreamComp (outlet)
+  port energy : EnergyStream (inlet)
+  var tOut : Temperature [K] init 520.0
+  var tEval : Temperature [K] init 530.0
+  eq mass_bal: inlet.F + outlet.F = 0.0
+  eq energy_bal: inlet.F * inlet.h + outlet.F * outlet.h + energy.Q = 0.0
+  eq pressure_drop: outlet.P = inlet.P - dPSet
+  eq t_from_hp: outlet.h = materials.h(GasMix, tOut, outlet.P, outlet.w)
+  eq t_eval_eq: tEval = tOut + dTApproach
+  eq gibbs_closure: outlet.w = materials.gibbsMin(GasMix, tEval, outlet.P, inlet.w, RxnNet)
+}
+
+system GibbsDemo (discipline=chemical) {
+  inst feed : SourceMaterial
+  inst heater : SourceEnergy
+  inst r101 : ReactorGibbs (material=SyngasPR, reactions=WgsNet)
+  inst prod : SinkMaterial
+  connect feed.outlet -> r101.inlet
+  connect heater.outlet -> r101.energy
+  connect r101.outlet -> prod.inlet
+}
+
+task gibbs_steady : steady (system=GibbsDemo) {
+  obs r101.tOut [degC]
+  obs r101.outlet.w [1]
+  obs r101.outlet.P [bar]
+}

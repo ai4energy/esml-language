@@ -1,0 +1,29 @@
+esml P5NegPartitionsOverlap version "3.0.0"
+
+meta {
+  title "P5b negative: Overlapping partition instance assignment must emit [ESML-S129]"
+  description "Verifies compile-time disjointness check on partitions/partition."
+}
+
+import "esml.std@3"
+
+model Zone {
+  param tau : Time [s] = 10.0
+  param T_set : Temperature [K] = 320.0
+  state var T : Temperature [K] init 300.0
+  eq e1: tau * der(T) = T_set - T
+}
+
+system Sys {
+  inst z1 : Zone
+  inst z2 : Zone
+}
+
+task bad_parts : simulate (system=Sys) {
+  tspan 0s .. 5s
+  partitions (strategy=partitioned, coord=jacobi, commStep="1s") {
+    partition 1 (instances="z1")
+    partition 2 (instances="z1,z2")
+  }
+  obs z1.T [K]
+}

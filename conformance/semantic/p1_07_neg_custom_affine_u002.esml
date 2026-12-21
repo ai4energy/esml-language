@@ -1,0 +1,31 @@
+esml P1NegCustomAffineU002 version "3.0.0"
+
+meta {
+  title "P1 negative: Adding two custom affine temperatures must emit [ESML-U002]"
+  description "Verifies L2 affine torsor guard on user-defined degF affine unit."
+}
+
+import "esml.std@3"
+
+units {
+  unit degF = 0.5555555555555556 K + 255.37222222222223 (affine=true)
+}
+
+types {
+  type TempF [degF] (affine=true) in [32.0, 1000.0]
+}
+
+model BadAffine {
+  param t1 : TempF = 68.0
+  param t2 : TempF = 77.0
+  var tSum : TempF init 100.0
+  eq bad_sum: tSum = t1 + t2
+}
+
+system Sys {
+  inst m : BadAffine
+}
+
+task t_steady : steady (system=Sys) {
+  obs m.tSum [K]
+}

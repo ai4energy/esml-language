@@ -1,0 +1,27 @@
+esml P2PureFnInline version "3.0.0"
+
+meta {
+  title "P2 conformance: Pure function body inlining into steady/DAE/NLP runtime"
+  description "ESML v3.0 conformance test: pure <function><body> inlines with unit checking and exact evaluation."
+}
+
+import "esml.std@3"
+
+fn fuelPower (pElec: Power, eta: Real) -> (qFuel: Power) {
+  body = pElec / eta
+}
+
+model Unit {
+  param pElec : Power [kW] = 100.0
+  param eta : Real [1] = 0.5
+  var qFuel : Power [kW] init 200.0
+  eq e1: qFuel = fuelPower(pElec, eta)
+}
+
+system Sys {
+  inst u : Unit
+}
+
+task t_steady : steady (system=Sys) {
+  obs u.qFuel [kW]
+}

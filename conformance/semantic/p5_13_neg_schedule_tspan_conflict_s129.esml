@@ -1,0 +1,26 @@
+esml P5NegScheduleTspanConflict version "3.0.0"
+
+meta {
+  title "P5b negative: tspan + schedule mutual exclusion must emit [ESML-S129]"
+  description "Verifies compile-time rejection when a task declares both tspan and schedule."
+}
+
+import "esml.std@3"
+
+model Vessel {
+  param tau : Time [s] = 10.0
+  state var T : Temperature [K] init 300.0
+  eq e1: tau * der(T) = 350.0 K - T
+}
+
+system Sys {
+  inst v : Vessel
+}
+
+task bad_sched : simulate (system=Sys) {
+  tspan 0s .. 10s
+  schedule {
+    continue_for 10s
+  }
+  obs v.T [K]
+}

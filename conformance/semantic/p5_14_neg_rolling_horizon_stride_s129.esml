@@ -1,0 +1,28 @@
+esml P5NegRollingHorizonStride version "3.0.0"
+
+meta {
+  title "P5b negative: rollingHorizon with stride > window must emit [ESML-S129]"
+  description "Verifies compile-time rejection of invalid rolling_horizon stride > window."
+}
+
+import "esml.std@3"
+
+set T : time (sampleStep="1h", count=4)
+
+model SimpleBess {
+  param soc_init : Energy [MWh] = 2.0
+  decision var soc[T] : Energy [MWh] in [0.0, 10.0]
+  con c0: soc[first(T)] = soc_init
+  con c1 (over t in T | ord(t, T) > 1.0): soc[t] = soc[prev(t)]
+  obj min cost: sum(t in T, soc[t])
+}
+
+system Sys {
+  inst b : SimpleBess
+}
+
+task bad_rh : optimize (system=Sys) {
+  select b.cost
+  rolling_horizon (set=T, window=2, stride=3, carry="b.soc->b.soc_init")
+  obs b.soc [MWh]
+}

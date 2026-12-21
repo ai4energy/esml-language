@@ -1,0 +1,35 @@
+esml P2SetsTablesSum version "3.0.0"
+
+meta {
+  title "P2 positive: Table-backed discrete set, typed columns, and sum reduction"
+  description "Exercises first-class index sets, compile-time typed table binding, and parametric sum reduction."
+}
+
+import "esml.std@3"
+
+table gen_data {
+  col id (symbol, key)
+  col pNom : Power [kW]
+  col eff : Real [1]
+  row [G1, 100.0, 0.40]
+  row [G2, 200.0, 0.50]
+}
+
+set Gens (sourceTable="gen_data", keyCols=[id])
+
+model Fleet (discipline=electrical) {
+  param pNom[Gens] : Power [kW] from "gen_data:pNom"
+  param eff[Gens] : Real [1] from "gen_data:eff"
+  var qGen[Gens] : Power [kW] init 250.0
+  var qTotal : Power [kW] init 650.0
+  eq gen_fuel (over g in Gens): qGen[g] = pNom[g] / eff[g]
+  eq tot_fuel: qTotal = sum(g in Gens, qGen[g])
+}
+
+system Sys {
+  inst flt : Fleet
+}
+
+task t_steady : steady (system=Sys) {
+  obs flt.qTotal [kW]
+}

@@ -1,0 +1,27 @@
+esml P1AffineDegcBarg version "3.0.0"
+
+meta {
+  title "P1 positive: Affine degC and ISO 2533 barg/kPag conversion + linear deltaK difference"
+  description "Tests affine temperature/pressure point conversions to SI and legal point-minus-point difference."
+}
+
+import "esml.std@3"
+
+model AffineVessel (discipline=thermal) {
+  param tHot : Temperature [degC] = 80.0
+  param tCold : Temperature [degC] = 20.0
+  param pGauge : Pressure [barg] = 2.0
+  var dT : TemperatureDifference [deltaK] init 50.0
+  var pAbs : Pressure [Pa] init 300000.0
+  eq temp_diff: dT = tHot - tCold
+  eq pres_abs: pAbs = pGauge
+}
+
+system Sys {
+  inst v : AffineVessel
+}
+
+task t_steady : steady (system=Sys) {
+  obs v.dT [deltaK]
+  obs v.pAbs [Pa]
+}

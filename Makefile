@@ -32,10 +32,11 @@
 
 PY ?= python3
 
-.PHONY: check roots examples selftest strict elements drift attr engine-examples spec-elements expectations
+.PHONY: check v3 roots examples selftest strict elements drift attr engine-examples spec-elements expectations
 
 check:
 	@rc=0; \
+	$(PY) tools/validate_v3_spec.py || rc=1; \
 	$(PY) docs/validate_roots.py || rc=1; \
 	$(PY) docs/validate_examples.py || rc=1; \
 	$(PY) tools/check-engine-xsd-parity.py || rc=1; \
@@ -46,6 +47,9 @@ check:
 	$(PY) tools/check-example-expectations.py || rc=1; \
 	if [ $$rc -ne 0 ]; then echo; echo "make check: 判红（见上）"; exit 1; fi; \
 	echo; echo "make check: 全绿"
+
+v3:
+	$(PY) tools/validate_v3_spec.py
 
 roots:
 	$(PY) docs/validate_roots.py

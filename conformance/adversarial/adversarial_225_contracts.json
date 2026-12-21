@@ -1,0 +1,2701 @@
+{
+  "schema": "esml/adversarial-diagnostic-contracts/v3",
+  "standard": "ESML v3.0.0",
+  "diagnostic_prefix": "ESML-",
+  "total_cases": 225,
+  "category_counts": {
+    "1_FunctionDiagnostics": 24,
+    "2_ClocksEvents": 42,
+    "3_AffineUnits": 38,
+    "4_StructuralOpt": 34,
+    "5_SecurityIntegrity": 24,
+    "6_ExtremeNumerics": 27,
+    "7_ParserSchemaMat": 36
+  },
+  "contract_invariants": [
+    "0 panics and 0 crashes (clean user-space exit codes only)",
+    "0 silent wrong answers (every negative case MUST emit a structured [ESML-*] diagnostic)",
+    "100% deterministic [ESML-*] rejection code across 2x repeated executions"
+  ],
+  "cases": [
+    {
+      "id": "fn_gap_steady_1arg",
+      "category": "1_FunctionDiagnostics",
+      "description": "1-arg pure fn in steady (minimal-profile function boundary)",
+      "ext": ".esml",
+      "source": "esml FnGapSteady1Arg version \"3.0.0\"\nimport \"esml.std@3\"\nfn sq (x : Real) -> (y : Real) {\n  body = x * x\n}\nmodel U {\n  param a : Real = 3.0\n  var y : Real init 9.0\n  eq e1: y = sq(a)\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_gap_steady_2arg",
+      "category": "1_FunctionDiagnostics",
+      "description": "2-arg pure fn with Power/Real in steady (minimal-profile function boundary)",
+      "ext": ".esml",
+      "source": "esml FnGapSteady2Arg version \"3.0.0\"\nimport \"esml.std@3\"\nfn fuelPower (pElec : Power, eta : Real) -> (qFuel : Power) {\n  body = pElec / eta\n}\nmodel U {\n  param p : Power [kW] = 100.0\n  param eta : Real [1] = 0.5\n  var q : Power [kW] init 200.0\n  eq e1: q = fuelPower(p, eta)\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.q [kW]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_gap_steady_3arg",
+      "category": "1_FunctionDiagnostics",
+      "description": "3-arg affine linear blend fn in steady (minimal-profile function boundary)",
+      "ext": ".esml",
+      "source": "esml FnGapSteady3Arg version \"3.0.0\"\nimport \"esml.std@3\"\nfn blend (a : Real, b : Real, w : Real) -> (c : Real) {\n  body = w * a + (1.0 - w) * b\n}\nmodel U {\n  param x : Real = 2.0\n  param y : Real = 8.0\n  param w : Real = 0.25\n  var z : Real init 5.0\n  eq e1: z = blend(x, y, w)\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.z\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_gap_steady_nonlin",
+      "category": "1_FunctionDiagnostics",
+      "description": "Nonlinear exp/sqrt pure fn in steady (minimal-profile function boundary)",
+      "ext": ".esml",
+      "source": "esml FnGapSteadyNonlin version \"3.0.0\"\nimport \"esml.std@3\"\nfn arrh (x : Real) -> (k : Real) {\n  body = exp(-x) + sqrt(1.0 + x * x)\n}\nmodel U {\n  param a : Real = 1.5\n  var k : Real init 2.0\n  eq e1: k = arrh(a)\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.k\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_gap_nested_call",
+      "category": "1_FunctionDiagnostics",
+      "description": "Nested pure fn calling another pure fn (minimal-profile function boundary)",
+      "ext": ".esml",
+      "source": "esml FnGapNestedCall version \"3.0.0\"\nimport \"esml.std@3\"\nfn f1 (x : Real) -> (y : Real) {\n  body = x + 1.0\n}\nfn f2 (x : Real) -> (y : Real) {\n  body = f1(x) * 2.0\n}\nmodel U {\n  param a : Real = 4.0\n  var z : Real init 10.0\n  eq e1: z = f2(a)\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.z\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_gap_ode_rhs",
+      "category": "1_FunctionDiagnostics",
+      "description": "Pure fn invoked on ODE RHS (minimal-profile function boundary)",
+      "ext": ".esml",
+      "source": "esml FnGapOdeRhs version \"3.0.0\"\nimport \"esml.std@3\"\nfn decayRate (x : Real) -> (r : Real) {\n  body = -0.5 * x\n}\nmodel U {\n  param tau : Time [s] = 1.0\n  state var x : Real init 2.0\n  eq e1: tau * der(x) = decayRate(x)\n}\nsystem S { inst u : U }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs u.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_gap_init_eq",
+      "category": "1_FunctionDiagnostics",
+      "description": "Pure fn invoked in init_eq (minimal-profile function boundary)",
+      "ext": ".esml",
+      "source": "esml FnGapInitEq version \"3.0.0\"\nimport \"esml.std@3\"\nfn icFn (a : Real) -> (y : Real) {\n  body = 2.0 * a + 1.0\n}\nmodel U {\n  param tau : Time [s] = 1.0\n  param a : Real = 3.0\n  state var x : Real init 1.0\n  init_eq i1: x = icFn(a)\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst u : U }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs u.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_gap_when_assign",
+      "category": "1_FunctionDiagnostics",
+      "description": "Pure fn invoked in hybrid when assign (minimal-profile function boundary)",
+      "ext": ".esml",
+      "source": "esml FnGapWhenAssign version \"3.0.0\"\nimport \"esml.std@3\"\nfn bump (x : Real) -> (y : Real) {\n  body = x + 1.0\n}\nmodel U {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  discrete var c : Real init 0.0\n  eq e1: tau * der(x) = 1.0\n  when (x >= 0.5) {\n    assign c = bump(pre(c))\n  }\n}\nsystem S { inst u : U }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs u.c\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_gap_ifelse_body",
+      "category": "1_FunctionDiagnostics",
+      "description": "Pure fn with ifelse inside body (minimal-profile function boundary)",
+      "ext": ".esml",
+      "source": "esml FnGapIfelseBody version \"3.0.0\"\nimport \"esml.std@3\"\nfn clampPos (x : Real) -> (y : Real) {\n  body = ifelse(x >= 0.0, x, 0.0)\n}\nmodel U {\n  param a : Real = -3.0\n  var y : Real init 0.0\n  eq e1: y = clampPos(a)\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_gap_opt_con",
+      "category": "1_FunctionDiagnostics",
+      "description": "Pure fn invoked in optimize constraint (minimal-profile function boundary)",
+      "ext": ".esml",
+      "source": "esml FnGapOptCon version \"3.0.0\"\nimport \"esml.std@3\"\nfn quad (x : Real) -> (y : Real) {\n  body = x * x\n}\nmodel U {\n  decision var x : Real in [1.0, 5.0] init 2.0\n  decision var y : Real in [0.0, 30.0] init 4.0\n  con c1: y >= quad(x)\n  obj min z: y\n}\nsystem S { inst u : U }\ntask t : optimize (system=S) {\n  select u.z\n  obs u.x\n  obs u.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_gap_opt_obj",
+      "category": "1_FunctionDiagnostics",
+      "description": "Pure fn invoked in optimize objective (minimal-profile function boundary)",
+      "ext": ".esml",
+      "source": "esml FnGapOptObj version \"3.0.0\"\nimport \"esml.std@3\"\nfn pen (x : Real) -> (y : Real) {\n  body = 2.0 * x + 1.0\n}\nmodel U {\n  decision var x : Real in [1.0, 5.0] init 2.0\n  con c1: x >= 2.0\n  obj min z: pen(x)\n}\nsystem S { inst u : U }\ntask t : optimize (system=S) {\n  select u.z\n  obs u.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_gap_multi_call",
+      "category": "1_FunctionDiagnostics",
+      "description": "Same pure fn invoked twice in one eq (minimal-profile function boundary)",
+      "ext": ".esml",
+      "source": "esml FnGapMultiCall version \"3.0.0\"\nimport \"esml.std@3\"\nfn dbl (x : Real) -> (y : Real) {\n  body = 2.0 * x\n}\nmodel U {\n  param a : Real = 3.0\n  param b : Real = 4.0\n  var z : Real init 14.0\n  eq e1: z = dbl(a) + dbl(b)\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.z\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_neg_bad_ident",
+      "category": "1_FunctionDiagnostics",
+      "description": "Function name with double underscore -> P005",
+      "ext": ".esml",
+      "source": "esml FnNegBadIdent version \"3.0.0\"\nimport \"esml.std@3\"\nfn bad__fn (x : Real) -> (y : Real) {\n  body = x\n}\nmodel U {\n  var a : Real init 1.0\n  eq e1: a = 1.0\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.a\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_neg_bad_arg_ident",
+      "category": "1_FunctionDiagnostics",
+      "description": "Function arg name with double underscore -> P005",
+      "ext": ".esml",
+      "source": "esml FnNegBadArgIdent version \"3.0.0\"\nimport \"esml.std@3\"\nfn okFn (x__1 : Real) -> (y : Real) {\n  body = x__1\n}\nmodel U {\n  var a : Real init 1.0\n  eq e1: a = 1.0\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.a\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_neg_bad_ret_ident",
+      "category": "1_FunctionDiagnostics",
+      "description": "Function return name with double underscore -> P005",
+      "ext": ".esml",
+      "source": "esml FnNegBadRetIdent version \"3.0.0\"\nimport \"esml.std@3\"\nfn okFn (x : Real) -> (y__1 : Real) {\n  body = x\n}\nmodel U {\n  var a : Real init 1.0\n  eq e1: a = 1.0\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.a\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_neg_missing_body",
+      "category": "1_FunctionDiagnostics",
+      "description": "Function missing body expression -> P006",
+      "ext": ".esml",
+      "source": "esml FnNegMissingBody version \"3.0.0\"\nimport \"esml.std@3\"\nfn emptyFn (x : Real) -> (y : Real) {\n  body =\n}\nmodel U {\n  var a : Real init 1.0\n  eq e1: a = 1.0\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.a\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P006"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_neg_undef_call",
+      "category": "1_FunctionDiagnostics",
+      "description": "Calling undeclared function in steady eq -> E001",
+      "ext": ".esml",
+      "source": "esml FnNegUndefCall version \"3.0.0\"\nimport \"esml.std@3\"\n\nmodel U {\n  var a : Real init 1.0\n  eq e1: a = nonexistentFn(1.0)\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.a\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001",
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_neg_undef_call_ode",
+      "category": "1_FunctionDiagnostics",
+      "description": "Calling undeclared function in ODE -> E001",
+      "ext": ".esml",
+      "source": "esml FnNegUndefCallOde version \"3.0.0\"\nimport \"esml.std@3\"\n\nmodel U {\n  param tau : Time [s] = 1.0\n  state var x : Real init 1.0\n  eq e1: tau * der(x) = noSuchFn(x)\n}\nsystem S { inst u : U }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs u.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001",
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_neg_bad_syntax_arrow",
+      "category": "1_FunctionDiagnostics",
+      "description": "Malformed fn signature missing arrow -> P006",
+      "ext": ".esml",
+      "source": "esml FnNegBadSyntaxArrow version \"3.0.0\"\nimport \"esml.std@3\"\nfn broken (x : Real) (y : Real) {\n  body = x\n}\nmodel U {\n  var a : Real init 1.0\n  eq e1: a = 1.0\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.a\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P006"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_neg_dup_fn_name",
+      "category": "1_FunctionDiagnostics",
+      "description": "Duplicate function declaration -> E001",
+      "ext": ".esml",
+      "source": "esml FnNegDupFnName version \"3.0.0\"\nimport \"esml.std@3\"\nfn dupF (x : Real) -> (y : Real) {\n  body = x\n}\nfn dupF (x : Real) -> (y : Real) {\n  body = 2.0 * x\n}\nmodel U {\n  param p : Real = 2.0\n  var a : Real init 2.0\n  eq e1: a = dupF(p)\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.a\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P004",
+        "ESML-S132",
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_neg_unknown_arg_type",
+      "category": "1_FunctionDiagnostics",
+      "description": "Function arg with unknown type -> E001",
+      "ext": ".esml",
+      "source": "esml FnNegUnknownArgType version \"3.0.0\"\nimport \"esml.std@3\"\nfn badType (x : BogusQuantity) -> (y : Real) {\n  body = x\n}\nmodel U {\n  param p : Real = 1.0\n  var a : Real init 1.0\n  eq e1: a = badType(p)\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.a\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001",
+        "ESML-U001",
+        "ESML-U005",
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_neg_unknown_ret_type",
+      "category": "1_FunctionDiagnostics",
+      "description": "Function return with unknown type -> E001",
+      "ext": ".esml",
+      "source": "esml FnNegUnknownRetType version \"3.0.0\"\nimport \"esml.std@3\"\nfn badRet (x : Real) -> (y : BogusQuantity) {\n  body = x\n}\nmodel U {\n  param p : Real = 1.0\n  var a : Real init 1.0\n  eq e1: a = badRet(p)\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.a\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001",
+        "ESML-U001",
+        "ESML-U005",
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_neg_dim_mismatch_call",
+      "category": "1_FunctionDiagnostics",
+      "description": "Dimension mismatch assigning Power fn to Pressure -> U001/E001",
+      "ext": ".esml",
+      "source": "esml FnNegDimMismatchCall version \"3.0.0\"\nimport \"esml.std@3\"\nfn pwrFn (p : Power) -> (q : Power) {\n  body = p\n}\nmodel U {\n  param p : Power [kW] = 10.0\n  var pr : Pressure [bar] init 1.0\n  eq e1: pr = pwrFn(p)\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.pr [bar]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U001",
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "fn_neg_unclosed_fn",
+      "category": "1_FunctionDiagnostics",
+      "description": "Unclosed fn block brace -> P006",
+      "ext": ".esml",
+      "source": "esml FnNegUnclosedFn version \"3.0.0\"\nimport \"esml.std@3\"\nfn unclosed (x : Real) -> (y : Real) {\n  body = x\nmodel U {\n  var a : Real init 1.0\n  eq e1: a = 1.0\n}\nsystem S { inst u : U }\ntask t : steady (system=S) {\n  obs u.a\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P006"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_zeno_01_sawtooth",
+      "category": "2_ClocksEvents",
+      "description": "Fast ramp tiny reset Zeno chatter -> S140",
+      "ext": ".esml",
+      "source": "esml ClkZeno01Sawtooth version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  eq e1: tau * der(x) = 1e6\n  when (x >= 0.5) {\n    reinit x = 0.4999999\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S140"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_zeno_02_neg_slope",
+      "category": "2_ClocksEvents",
+      "description": "Fast negative ramp Zeno chatter -> S140",
+      "ext": ".esml",
+      "source": "esml ClkZeno02NegSlope version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 1.0\n  eq e1: tau * der(x) = -1e6\n  when (x <= 0.5) {\n    reinit x = 0.5000001\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S140"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_zeno_03_event_clock",
+      "category": "2_ClocksEvents",
+      "description": "Event clock rapid chattering Zeno -> S140",
+      "ext": ".esml",
+      "source": "esml ClkZeno03EventClock version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  discrete var c : Real init 0.0\n  clock trip (kind=event, condition=\"x >= 0.2\")\n  eq e1: tau * der(x) = 2e6\n  when (clockTick(trip)) {\n    reinit x = 0.1999999\n    assign c = previous(c) + 1.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S140"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_zeno_04_coupled_state",
+      "category": "2_ClocksEvents",
+      "description": "Coupled 2-state high-gain Zeno chatter -> S140",
+      "ext": ".esml",
+      "source": "esml ClkZeno04CoupledState version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  state var y : Real init 1.0\n  eq e1: tau * der(x) = 1e6 * y\n  eq e2: tau * der(y) = 0.0\n  when (x >= 0.1) {\n    reinit x = 0.0999999\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S140"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_zeno_05_exp_chatter",
+      "category": "2_ClocksEvents",
+      "description": "Exponential growth tiny reset Zeno -> S140",
+      "ext": ".esml",
+      "source": "esml ClkZeno05ExpChatter version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 1.0\n  eq e1: tau * der(x) = 1e6 * x\n  when (x >= 2.0) {\n    reinit x = 1.9999999\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S140"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_zeno_06_counter_chatter",
+      "category": "2_ClocksEvents",
+      "description": "Zeno with discrete counter increment -> S140",
+      "ext": ".esml",
+      "source": "esml ClkZeno06CounterChatter version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  discrete var n : Real init 0.0\n  eq e1: tau * der(x) = 5e6\n  when (x >= 0.3) {\n    reinit x = 0.29999995\n    assign n = pre(n) + 1.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S140"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s141_01_dup_reinit_same_when",
+      "category": "2_ClocksEvents",
+      "description": "Duplicate reinit on same state in same when -> S141",
+      "ext": ".esml",
+      "source": "esml ClkS14101DupReinitSameWhen version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  eq e1: tau * der(x) = 1.0\n  when (x >= 0.5) {\n    reinit x = 0.1\n    reinit x = 0.2\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S141"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s141_02_two_per_clocks_reinit",
+      "category": "2_ClocksEvents",
+      "description": "Two periodic clocks reinit same state -> S141",
+      "ext": ".esml",
+      "source": "esml ClkS14102TwoPerClocksReinit version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock c1 (period=\"100ms\")\n  clock c2 (period=\"200ms\")\n  eq e1: tau * der(x) = 1.0\n  when (clockTick(c1)) {\n    reinit x = 0.0\n  }\n  when (clockTick(c2)) {\n    reinit x = 0.5\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S141"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s141_03_two_evt_clocks_reinit",
+      "category": "2_ClocksEvents",
+      "description": "Two event clocks reinit same state -> S141",
+      "ext": ".esml",
+      "source": "esml ClkS14103TwoEvtClocksReinit version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock c1 (kind=event, condition=\"x >= 0.3\")\n  clock c2 (kind=event, condition=\"x >= 0.6\")\n  eq e1: tau * der(x) = 1.0\n  when (clockTick(c1)) {\n    reinit x = 0.0\n  }\n  when (clockTick(c2)) {\n    reinit x = 0.1\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S141"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s141_04_two_clocks_assign",
+      "category": "2_ClocksEvents",
+      "description": "Two clocks assign same discrete variable -> S141",
+      "ext": ".esml",
+      "source": "esml ClkS14104TwoClocksAssign version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  discrete var d : Real init 0.0\n  clock c1 (period=\"100ms\")\n  clock c2 (period=\"200ms\")\n  eq e1: tau * der(x) = hold(d)\n  when (clockTick(c1)) {\n    assign d = 1.0\n  }\n  when (clockTick(c2)) {\n    assign d = 2.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S141"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s141_05_reinit_discrete",
+      "category": "2_ClocksEvents",
+      "description": "reinit targeting discrete variable -> S141",
+      "ext": ".esml",
+      "source": "esml ClkS14105ReinitDiscrete version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  discrete var d : Real init 0.0\n  eq e1: tau * der(x) = 1.0\n  when (x >= 0.5) {\n    reinit d = 1.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S141"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s141_06_reinit_algebraic",
+      "category": "2_ClocksEvents",
+      "description": "reinit targeting algebraic variable -> S141",
+      "ext": ".esml",
+      "source": "esml ClkS14106ReinitAlgebraic version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  var y : Real init 0.0\n  eq e1: tau * der(x) = 1.0\n  eq e2: y = 2.0 * x\n  when (x >= 0.5) {\n    reinit y = 0.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S141"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s141_07_reinit_param",
+      "category": "2_ClocksEvents",
+      "description": "reinit targeting parameter -> S141",
+      "ext": ".esml",
+      "source": "esml ClkS14107ReinitParam version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  param k : Real = 1.0\n  state var x : Real init 0.0\n  eq e1: tau * der(x) = k\n  when (x >= 0.5) {\n    reinit k = 2.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S141"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s141_08_assign_state",
+      "category": "2_ClocksEvents",
+      "description": "assign targeting continuous state variable -> S141",
+      "ext": ".esml",
+      "source": "esml ClkS14108AssignState version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  eq e1: tau * der(x) = 1.0\n  when (x >= 0.5) {\n    assign x = 0.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S141"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s141_09_assign_algebraic",
+      "category": "2_ClocksEvents",
+      "description": "assign targeting algebraic variable -> S141",
+      "ext": ".esml",
+      "source": "esml ClkS14109AssignAlgebraic version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  var y : Real init 0.0\n  eq e1: tau * der(x) = 1.0\n  eq e2: y = x\n  when (x >= 0.5) {\n    assign y = 0.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S141"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s141_10_assign_param",
+      "category": "2_ClocksEvents",
+      "description": "assign targeting parameter -> S141",
+      "ext": ".esml",
+      "source": "esml ClkS14110AssignParam version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  param k : Real = 1.0\n  state var x : Real init 0.0\n  eq e1: tau * der(x) = k\n  when (x >= 0.5) {\n    assign k = 2.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S141"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s141_11_dup_assign_same_clock",
+      "category": "2_ClocksEvents",
+      "description": "Duplicate assign on same discrete var in same clock -> S141",
+      "ext": ".esml",
+      "source": "esml ClkS14111DupAssignSameClock version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  discrete var d : Real init 0.0\n  clock c1 (period=\"100ms\")\n  eq e1: tau * der(x) = hold(d)\n  when (clockTick(c1)) {\n    assign d = 1.0\n    assign d = 2.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S141"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s141_12_sub_and_base_assign",
+      "category": "2_ClocksEvents",
+      "description": "Base and subSampled clock assign same discrete var -> S141",
+      "ext": ".esml",
+      "source": "esml ClkS14112SubAndBaseAssign version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  discrete var d : Real init 0.0\n  clock fast (period=\"100ms\")\n  clock slow (kind=subSampled, base=fast, factor=2)\n  eq e1: tau * der(x) = hold(d)\n  when (clockTick(fast)) {\n    assign d = 1.0\n  }\n  when (clockTick(slow)) {\n    assign d = 2.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S141"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_attr_01_zero_period",
+      "category": "2_ClocksEvents",
+      "description": "Zero periodic clock period -> P003",
+      "ext": ".esml",
+      "source": "esml ClkAttr01ZeroPeriod version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock c (period=\"0s\")\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_attr_02_neg_period",
+      "category": "2_ClocksEvents",
+      "description": "Negative periodic clock period -> P003",
+      "ext": ".esml",
+      "source": "esml ClkAttr02NegPeriod version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock c (period=\"-10ms\")\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_attr_03_neg_offset",
+      "category": "2_ClocksEvents",
+      "description": "Negative periodic clock offset -> P003",
+      "ext": ".esml",
+      "source": "esml ClkAttr03NegOffset version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock c (period=\"10ms\", offset=\"-5ms\")\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_attr_04_neg_min_int",
+      "category": "2_ClocksEvents",
+      "description": "Negative event clock minInterval -> P003",
+      "ext": ".esml",
+      "source": "esml ClkAttr04NegMinInt version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock c (kind=event, condition=\"x >= 0.5\", minInterval=\"-1ms\")\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_attr_05_bad_dur_unit",
+      "category": "2_ClocksEvents",
+      "description": "Invalid duration unit on clock period -> P003",
+      "ext": ".esml",
+      "source": "esml ClkAttr05BadDurUnit version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock c (period=\"10yards\")\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_attr_06_sub_fac_zero",
+      "category": "2_ClocksEvents",
+      "description": "subSampled factor=0 -> P003",
+      "ext": ".esml",
+      "source": "esml ClkAttr06SubFacZero version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock f (period=\"10ms\")\n  clock s (kind=subSampled, base=f, factor=0)\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_attr_07_sub_fac_neg",
+      "category": "2_ClocksEvents",
+      "description": "subSampled factor=-2 -> P003",
+      "ext": ".esml",
+      "source": "esml ClkAttr07SubFacNeg version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock f (period=\"10ms\")\n  clock s (kind=subSampled, base=f, factor=-2)\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_attr_08_sup_fac_zero",
+      "category": "2_ClocksEvents",
+      "description": "superSampled factor=0 -> P003",
+      "ext": ".esml",
+      "source": "esml ClkAttr08SupFacZero version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock f (period=\"10ms\")\n  clock u (kind=superSampled, base=f, factor=0)\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_attr_09_sup_fac_neg",
+      "category": "2_ClocksEvents",
+      "description": "superSampled factor=-3 -> P003",
+      "ext": ".esml",
+      "source": "esml ClkAttr09SupFacNeg version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock f (period=\"10ms\")\n  clock u (kind=superSampled, base=f, factor=-3)\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_attr_10_sub_missing_base",
+      "category": "2_ClocksEvents",
+      "description": "subSampled missing base attr -> P003",
+      "ext": ".esml",
+      "source": "esml ClkAttr10SubMissingBase version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock s (kind=subSampled, factor=2)\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_attr_11_sup_on_event",
+      "category": "2_ClocksEvents",
+      "description": "superSampled derived from event clock -> S146",
+      "ext": ".esml",
+      "source": "esml ClkAttr11SupOnEvent version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock e (kind=event, condition=\"x >= 0.5\")\n  clock u (kind=superSampled, base=e, factor=2)\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S146"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_attr_12_bad_kind",
+      "category": "2_ClocksEvents",
+      "description": "Invalid clock kind enum -> P003",
+      "ext": ".esml",
+      "source": "esml ClkAttr12BadKind version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock c (kind=chaotic, period=\"10ms\")\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_attr_13_unknown_base",
+      "category": "2_ClocksEvents",
+      "description": "subSampled referencing undeclared base clock -> T001",
+      "ext": ".esml",
+      "source": "esml ClkAttr13UnknownBase version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock s (kind=subSampled, base=ghost, factor=2)\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s146_01_2cycle",
+      "category": "2_ClocksEvents",
+      "description": "2-node cyclic clock derivation -> S146",
+      "ext": ".esml",
+      "source": "esml ClkS146012Cycle version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock c1 (kind=subSampled, base=c2, factor=2)\n  clock c2 (kind=subSampled, base=c1, factor=2)\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S146"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s146_02_3cycle",
+      "category": "2_ClocksEvents",
+      "description": "3-node cyclic clock derivation -> S146",
+      "ext": ".esml",
+      "source": "esml ClkS146023Cycle version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock c1 (kind=subSampled, base=c2, factor=2)\n  clock c2 (kind=subSampled, base=c3, factor=2)\n  clock c3 (kind=subSampled, base=c1, factor=2)\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S146"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s146_03_self_cycle",
+      "category": "2_ClocksEvents",
+      "description": "Self-referential derived clock -> S146",
+      "ext": ".esml",
+      "source": "esml ClkS14603SelfCycle version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock c1 (kind=subSampled, base=c1, factor=2)\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S146"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s146_04_prev_on_state",
+      "category": "2_ClocksEvents",
+      "description": "previous() on continuous state variable -> S146",
+      "ext": ".esml",
+      "source": "esml ClkS14604PrevOnState version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  discrete var d : Real init 0.0\n  clock c1 (period=\"100ms\")\n  eq e1: tau * der(x) = hold(d)\n  when (clockTick(c1)) {\n    assign d = previous(x)\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S146"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s146_05_prev_cross_clock",
+      "category": "2_ClocksEvents",
+      "description": "previous() referencing variable from another clock -> S146",
+      "ext": ".esml",
+      "source": "esml ClkS14605PrevCrossClock version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  discrete var d1 : Real init 0.0\n  discrete var d2 : Real init 0.0\n  clock c1 (period=\"100ms\")\n  clock c2 (period=\"200ms\")\n  eq e1: tau * der(x) = hold(d1) + hold(d2)\n  when (clockTick(c1)) {\n    assign d1 = previous(d1) + 1.0\n  }\n  when (clockTick(c2)) {\n    assign d2 = previous(d1)\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S146"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s146_06_firsttick_cross",
+      "category": "2_ClocksEvents",
+      "description": "firstTick(c1) used inside when(clockTick(c2)) -> S146",
+      "ext": ".esml",
+      "source": "esml ClkS14606FirsttickCross version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  discrete var d2 : Real init 0.0\n  clock c1 (period=\"100ms\")\n  clock c2 (period=\"200ms\")\n  eq e1: tau * der(x) = hold(d2)\n  when (clockTick(c2)) {\n    assign d2 = ifelse(firstTick(c1), 1.0, 0.0)\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S146"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s146_07_mix_clocks_expr",
+      "category": "2_ClocksEvents",
+      "description": "Mixing variables from distinct periodic clocks -> S146",
+      "ext": ".esml",
+      "source": "esml ClkS14607MixClocksExpr version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  discrete var d1 : Real init 0.0\n  discrete var d2 : Real init 0.0\n  clock c1 (period=\"100ms\")\n  clock c2 (period=\"150ms\")\n  eq e1: tau * der(x) = hold(d1) + hold(d2)\n  when (clockTick(c1)) {\n    assign d1 = previous(d1) + 1.0\n  }\n  when (clockTick(c2)) {\n    assign d2 = d1 + 1.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S146"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s147_01_clocktick_in_eq",
+      "category": "2_ClocksEvents",
+      "description": "clockTick(c) inside continuous eq -> S147",
+      "ext": ".esml",
+      "source": "esml ClkS14701ClocktickInEq version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock c1 (period=\"100ms\")\n  eq e1: tau * der(x) = ifelse(clockTick(c1), 1.0, 0.0)\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S147",
+        "ESML-S146"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s147_02_firsttick_in_eq",
+      "category": "2_ClocksEvents",
+      "description": "firstTick(c) inside continuous eq -> S147",
+      "ext": ".esml",
+      "source": "esml ClkS14702FirsttickInEq version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  clock c1 (period=\"100ms\")\n  eq e1: tau * der(x) = ifelse(firstTick(c1), 1.0, 0.0)\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S147",
+        "ESML-S146"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s147_03_previous_in_eq",
+      "category": "2_ClocksEvents",
+      "description": "previous(d) inside continuous eq -> S146",
+      "ext": ".esml",
+      "source": "esml ClkS14703PreviousInEq version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  discrete var d : Real init 0.0\n  clock c1 (period=\"100ms\")\n  eq e1: tau * der(x) = previous(d)\n  when (clockTick(c1)) {\n    assign d = previous(d) + 1.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S147",
+        "ESML-S146"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "clk_s147_04_der_on_clocked",
+      "category": "2_ClocksEvents",
+      "description": "der() applied to clocked discrete var -> S147",
+      "ext": ".esml",
+      "source": "esml ClkS14704DerOnClocked version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 0.0\n  discrete var d : Real init 0.0\n  clock c1 (period=\"100ms\")\n  eq e1: tau * der(x) = tau * der(d)\n  when (clockTick(c1)) {\n    assign d = previous(d) + 1.0\n  }\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S147",
+        "ESML-S146"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_01_degc_plus_degc",
+      "category": "3_AffineUnits",
+      "description": "degC + degC illegal affine sum -> U002",
+      "ext": ".esml",
+      "source": "esml Aff01DegcPlusDegc version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param t1 : Temperature [degC] = 20.0\n  param t2 : Temperature [degC] = 30.0\n  var y : Temperature [degC] init 50.0\n  eq e1: y = t1 + t2\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [degC]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_02_degc_mul_scalar",
+      "category": "3_AffineUnits",
+      "description": "2.0 * degC illegal affine scaling -> U002",
+      "ext": ".esml",
+      "source": "esml Aff02DegcMulScalar version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param t1 : Temperature [degC] = 20.0\n  var y : Temperature [degC] init 40.0\n  eq e1: y = 2.0 * t1\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [degC]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_03_degc_div_scalar",
+      "category": "3_AffineUnits",
+      "description": "degC / 2.0 illegal affine division -> U002",
+      "ext": ".esml",
+      "source": "esml Aff03DegcDivScalar version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param t1 : Temperature [degC] = 20.0\n  var y : Temperature [degC] init 10.0\n  eq e1: y = t1 / 2.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [degC]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_04_degc_mul_degc",
+      "category": "3_AffineUnits",
+      "description": "degC * degC illegal affine product -> U002",
+      "ext": ".esml",
+      "source": "esml Aff04DegcMulDegc version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param t1 : Temperature [degC] = 20.0\n  param t2 : Temperature [degC] = 30.0\n  var y : Real init 1.0\n  eq e1: y = t1 * t2\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_05_degc_div_degc",
+      "category": "3_AffineUnits",
+      "description": "degC / degC illegal affine ratio -> U002",
+      "ext": ".esml",
+      "source": "esml Aff05DegcDivDegc version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param t1 : Temperature [degC] = 40.0\n  param t2 : Temperature [degC] = 20.0\n  var y : Real init 2.0\n  eq e1: y = t1 / t2\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_06_degc_pow2",
+      "category": "3_AffineUnits",
+      "description": "degC ^ 2 illegal affine power -> U002",
+      "ext": ".esml",
+      "source": "esml Aff06DegcPow2 version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param t1 : Temperature [degC] = 20.0\n  var y : Real init 1.0\n  eq e1: y = t1 ^ 2.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_07_degc_negate",
+      "category": "3_AffineUnits",
+      "description": "Unary -degC illegal affine negation -> U002",
+      "ext": ".esml",
+      "source": "esml Aff07DegcNegate version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param t1 : Temperature [degC] = 20.0\n  var y : Temperature [degC] init -20.0\n  eq e1: y = -t1\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [degC]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_08_degc_plus_k",
+      "category": "3_AffineUnits",
+      "description": "degC + K illegal affine sum -> U002",
+      "ext": ".esml",
+      "source": "esml Aff08DegcPlusK version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param t1 : Temperature [degC] = 20.0\n  param t2 : Temperature [K] = 300.0\n  var y : Temperature [K] init 600.0\n  eq e1: y = t1 + t2\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [K]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_09_degc_mul_length",
+      "category": "3_AffineUnits",
+      "description": "degC * Length illegal affine multiply -> U002",
+      "ext": ".esml",
+      "source": "esml Aff09DegcMulLength version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param t1 : Temperature [degC] = 20.0\n  param L : Length [m] = 2.0\n  var y : Real init 1.0\n  eq e1: y = t1 * L\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_10_degc_weighted_avg",
+      "category": "3_AffineUnits",
+      "description": "0.5 * t1 + 0.5 * t2 on degC illegal scaling -> U002",
+      "ext": ".esml",
+      "source": "esml Aff10DegcWeightedAvg version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param t1 : Temperature [degC] = 20.0\n  param t2 : Temperature [degC] = 40.0\n  var y : Temperature [degC] init 30.0\n  eq e1: y = 0.5 * t1 + 0.5 * t2\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [degC]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_11_custom_degf_sum",
+      "category": "3_AffineUnits",
+      "description": "Custom affine degF + degF illegal sum -> U002",
+      "ext": ".esml",
+      "source": "esml Aff11CustomDegfSum version \"3.0.0\"\nimport \"esml.std@3\"\nunits {\n  unit degF = 0.5555555555555556 K (offset=255.3722222222222)\n}\ntypes {\n  type TempF [degF]\n}\nmodel M {\n  param t1 : TempF [degF] = 68.0\n  param t2 : TempF [degF] = 77.0\n  var y : TempF [degF] init 100.0\n  eq e1: y = t1 + t2\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [degF]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_12_custom_degf_scale",
+      "category": "3_AffineUnits",
+      "description": "Custom affine 2.0 * degF illegal scaling -> U002",
+      "ext": ".esml",
+      "source": "esml Aff12CustomDegfScale version \"3.0.0\"\nimport \"esml.std@3\"\nunits {\n  unit degF = 0.5555555555555556 K (offset=255.3722222222222)\n}\ntypes {\n  type TempF [degF]\n}\nmodel M {\n  param t1 : TempF [degF] = 68.0\n  var y : TempF [degF] init 136.0\n  eq e1: y = 2.0 * t1\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [degF]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_13_barg_plus_barg",
+      "category": "3_AffineUnits",
+      "description": "barg + barg illegal affine sum -> U002",
+      "ext": ".esml",
+      "source": "esml Aff13BargPlusBarg version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param p1 : Pressure [barg] = 2.0\n  param p2 : Pressure [barg] = 3.0\n  var y : Pressure [barg] init 5.0\n  eq e1: y = p1 + p2\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [barg]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_14_barg_mul_scalar",
+      "category": "3_AffineUnits",
+      "description": "2.0 * barg illegal affine scaling -> U002",
+      "ext": ".esml",
+      "source": "esml Aff14BargMulScalar version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param p1 : Pressure [barg] = 2.0\n  var y : Pressure [barg] init 4.0\n  eq e1: y = 2.0 * p1\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [barg]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_15_barg_div_scalar",
+      "category": "3_AffineUnits",
+      "description": "barg / 2.0 illegal affine division -> U002",
+      "ext": ".esml",
+      "source": "esml Aff15BargDivScalar version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param p1 : Pressure [barg] = 4.0\n  var y : Pressure [barg] init 2.0\n  eq e1: y = p1 / 2.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [barg]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_16_barg_mul_barg",
+      "category": "3_AffineUnits",
+      "description": "barg * barg illegal affine product -> U002",
+      "ext": ".esml",
+      "source": "esml Aff16BargMulBarg version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param p1 : Pressure [barg] = 2.0\n  param p2 : Pressure [barg] = 3.0\n  var y : Real init 6.0\n  eq e1: y = p1 * p2\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_17_barg_div_barg",
+      "category": "3_AffineUnits",
+      "description": "barg / barg illegal affine ratio -> U002",
+      "ext": ".esml",
+      "source": "esml Aff17BargDivBarg version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param p1 : Pressure [barg] = 4.0\n  param p2 : Pressure [barg] = 2.0\n  var y : Real init 2.0\n  eq e1: y = p1 / p2\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_18_kpag_plus_kpag",
+      "category": "3_AffineUnits",
+      "description": "kPag + kPag illegal affine sum -> U002",
+      "ext": ".esml",
+      "source": "esml Aff18KpagPlusKpag version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param p1 : Pressure [kPag] = 100.0\n  param p2 : Pressure [kPag] = 200.0\n  var y : Pressure [kPag] init 300.0\n  eq e1: y = p1 + p2\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [kPag]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_19_kpag_scale",
+      "category": "3_AffineUnits",
+      "description": "3.0 * kPag illegal affine scaling -> U002",
+      "ext": ".esml",
+      "source": "esml Aff19KpagScale version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param p1 : Pressure [kPag] = 100.0\n  var y : Pressure [kPag] init 300.0\n  eq e1: y = 3.0 * p1\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [kPag]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_20_barg_mul_kpag",
+      "category": "3_AffineUnits",
+      "description": "barg * kPag illegal affine product -> U002",
+      "ext": ".esml",
+      "source": "esml Aff20BargMulKpag version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param p1 : Pressure [barg] = 2.0\n  param p2 : Pressure [kPag] = 100.0\n  var y : Real init 1.0\n  eq e1: y = p1 * p2\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_21_barg_mul_degc",
+      "category": "3_AffineUnits",
+      "description": "barg * degC illegal mixed affine product -> U002",
+      "ext": ".esml",
+      "source": "esml Aff21BargMulDegc version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param p1 : Pressure [barg] = 2.0\n  param t1 : Temperature [degC] = 25.0\n  var y : Real init 1.0\n  eq e1: y = p1 * t1\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_22_barg_negate",
+      "category": "3_AffineUnits",
+      "description": "Negative physical pressure / unary -barg -> U003/U002",
+      "ext": ".esml",
+      "source": "esml Aff22BargNegate version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param p1 : Pressure [barg] = 2.0\n  var y : Pressure [barg] init -2.0\n  eq e1: y = -p1\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [barg]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U003",
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_23_custom_affine_sum",
+      "category": "3_AffineUnits",
+      "description": "Custom affine unit + itself -> U002",
+      "ext": ".esml",
+      "source": "esml Aff23CustomAffineSum version \"3.0.0\"\nimport \"esml.std@3\"\nunits {\n  unit degX = 1.0 K (offset=100.0)\n}\ntypes {\n  type TempX [degX]\n}\nmodel M {\n  param t1 : TempX [degX] = 10.0\n  param t2 : TempX [degX] = 20.0\n  var y : TempX [degX] init 30.0\n  eq e1: y = t1 + t2\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [degX]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_24_custom_affine_scale",
+      "category": "3_AffineUnits",
+      "description": "Custom affine unit * 2 -> U002",
+      "ext": ".esml",
+      "source": "esml Aff24CustomAffineScale version \"3.0.0\"\nimport \"esml.std@3\"\nunits {\n  unit degX = 1.0 K (offset=100.0)\n}\ntypes {\n  type TempX [degX]\n}\nmodel M {\n  param t1 : TempX [degX] = 10.0\n  var y : TempX [degX] init 20.0\n  eq e1: y = 2.0 * t1\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [degX]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_25_custom_unit_self_cycle",
+      "category": "3_AffineUnits",
+      "description": "Self-cyclic custom unit -> U005",
+      "ext": ".esml",
+      "source": "esml Aff25CustomUnitSelfCycle version \"3.0.0\"\nimport \"esml.std@3\"\nunits {\n  unit uA = 2.0 uA\n}\n\nmodel M {\n  var y : Real init 1.0\n  eq e1: y = 1.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_26_custom_unit_2cycle",
+      "category": "3_AffineUnits",
+      "description": "2-cycle custom unit -> U005",
+      "ext": ".esml",
+      "source": "esml Aff26CustomUnit2Cycle version \"3.0.0\"\nimport \"esml.std@3\"\nunits {\n  unit uA = 2.0 uB\n  unit uB = 0.5 uA\n}\n\nmodel M {\n  var y : Real init 1.0\n  eq e1: y = 1.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_27_custom_unit_3cycle",
+      "category": "3_AffineUnits",
+      "description": "3-cycle custom unit -> U005",
+      "ext": ".esml",
+      "source": "esml Aff27CustomUnit3Cycle version \"3.0.0\"\nimport \"esml.std@3\"\nunits {\n  unit uA = 2.0 uB\n  unit uB = 2.0 uC\n  unit uC = 0.25 uA\n}\n\nmodel M {\n  var y : Real init 1.0\n  eq e1: y = 1.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "aff_28_unknown_unit",
+      "category": "3_AffineUnits",
+      "description": "Unknown unit symbol [furlong] -> U005",
+      "ext": ".esml",
+      "source": "esml Aff28UnknownUnit version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param L : Length [furlong] = 1.0\n  var y : Length [m] init 1.0\n  eq e1: y = L\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [m]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "dim_01_temp_eq_pres",
+      "category": "3_AffineUnits",
+      "description": "Temperature = Pressure -> U001",
+      "ext": ".esml",
+      "source": "esml Dim01TempEqPres version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param p : Pressure [bar] = 2.0\n  var t : Temperature [K] init 300.0\n  eq e1: t = p\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.t [K]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "dim_02_power_eq_energy",
+      "category": "3_AffineUnits",
+      "description": "Power = Energy -> U001",
+      "ext": ".esml",
+      "source": "esml Dim02PowerEqEnergy version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param e : Energy [kJ] = 10.0\n  var p : Power [kW] init 10.0\n  eq e1: p = e\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.p [kW]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "dim_03_mflow_plus_pres",
+      "category": "3_AffineUnits",
+      "description": "MassFlow + Pressure -> U001",
+      "ext": ".esml",
+      "source": "esml Dim03MflowPlusPres version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param mf : MassFlow [kg/s] = 1.0\n  param p : Pressure [Pa] = 100.0\n  var y : MassFlow [kg/s] init 1.0\n  eq e1: y = mf + p\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [kg/s]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "dim_04_len_eq_time",
+      "category": "3_AffineUnits",
+      "description": "Length = Time -> U001",
+      "ext": ".esml",
+      "source": "esml Dim04LenEqTime version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param t : Time [s] = 5.0\n  var L : Length [m] init 5.0\n  eq e1: L = t\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.L [m]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "dim_05_vel_eq_accel",
+      "category": "3_AffineUnits",
+      "description": "Velocity = Acceleration -> U001",
+      "ext": ".esml",
+      "source": "esml Dim05VelEqAccel version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param a : Acceleration [m/s^2] = 9.81\n  var v : Velocity [m/s] init 1.0\n  eq e1: v = a\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.v [m/s]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "dim_06_der_missing_time",
+      "category": "3_AffineUnits",
+      "description": "der(Real) = Real missing Time scale -> U001",
+      "ext": ".esml",
+      "source": "esml Dim06DerMissingTime version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  state var x : Real init 0.0\n  eq e1: der(x) = 1.0\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "dim_07_power_div_temp",
+      "category": "3_AffineUnits",
+      "description": "Power = Temperature -> U001",
+      "ext": ".esml",
+      "source": "esml Dim07PowerDivTemp version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param t : Temperature [K] = 300.0\n  var p : Power [W] init 300.0\n  eq e1: p = t\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.p [W]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "dim_08_energy_time_mass",
+      "category": "3_AffineUnits",
+      "description": "Energy / Time = Mass -> U001",
+      "ext": ".esml",
+      "source": "esml Dim08EnergyTimeMass version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param e : Energy [J] = 100.0\n  param t : Time [s] = 2.0\n  var m1 : Mass [kg] init 50.0\n  eq e1: m1 = e / t\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.m1 [kg]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "dim_09_pres_plus_dt",
+      "category": "3_AffineUnits",
+      "description": "Pressure + TemperatureDifference -> U001",
+      "ext": ".esml",
+      "source": "esml Dim09PresPlusDt version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param p : Pressure [Pa] = 1000.0\n  param dT : TemperatureDifference [deltaK] = 10.0\n  var y : Pressure [Pa] init 1000.0\n  eq e1: y = p + dT\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [Pa]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "dim_10_obs_wrong_unit",
+      "category": "3_AffineUnits",
+      "description": "Observable requested in incompatible unit [Pa] for Temperature -> U001",
+      "ext": ".esml",
+      "source": "esml Dim10ObsWrongUnit version \"3.0.0\"\nimport \"esml.std@3\"\n\n\nmodel M {\n  param t : Temperature [K] = 300.0\n  var y : Temperature [K] init 300.0\n  eq e1: y = t\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.y [Pa]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-U001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_under_01_1eq2v",
+      "category": "4_StructuralOpt",
+      "description": "1 eq / 2 vars linear under-determined -> E001",
+      "ext": ".esml",
+      "source": "esml StructUnder011Eq2V version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  var y : Real init 1.0\n  eq e1: x + y = 2.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_under_02_2eq3v",
+      "category": "4_StructuralOpt",
+      "description": "2 eqs / 3 vars linear under-determined -> E001",
+      "ext": ".esml",
+      "source": "esml StructUnder022Eq3V version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  var y : Real init 1.0\n  var z : Real init 1.0\n  eq e1: x + y + z = 3.0\n  eq e2: x - y = 0.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n  obs m.y\n  obs m.z\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_under_03_2eq4v",
+      "category": "4_StructuralOpt",
+      "description": "2 eqs / 4 vars under-determined -> E001",
+      "ext": ".esml",
+      "source": "esml StructUnder032Eq4V version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var a : Real init 1.0\n  var b : Real init 1.0\n  var c : Real init 1.0\n  var d : Real init 1.0\n  eq e1: a + b = 2.0\n  eq e2: c + d = 4.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.a\n  obs m.c\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_under_04_nonlin",
+      "category": "4_StructuralOpt",
+      "description": "Nonlinear under-determined 1 eq / 2 vars -> E001",
+      "ext": ".esml",
+      "source": "esml StructUnder04Nonlin version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  var y : Real init 1.0\n  eq e1: x * x + y * y = 4.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_under_05_free_var",
+      "category": "4_StructuralOpt",
+      "description": "1 solved var + 1 unconstrained var -> E001",
+      "ext": ".esml",
+      "source": "esml StructUnder05FreeVar version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  var y : Real init 1.0\n  eq e1: x = 5.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_under_06_zero_eqs",
+      "category": "4_StructuralOpt",
+      "description": "Model with 1 algebraic var and 0 equations -> E001",
+      "ext": ".esml",
+      "source": "esml StructUnder06ZeroEqs version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_over_01_3eq2v_contra",
+      "category": "4_StructuralOpt",
+      "description": "3 contradictory linear eqs for 2 vars -> E001",
+      "ext": ".esml",
+      "source": "esml StructOver013Eq2VContra version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  var y : Real init 1.0\n  eq e1: x + y = 3.0\n  eq e2: x - y = 1.0\n  eq e3: x + 2.0 * y = 10.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_over_02_3eq2v_redund",
+      "category": "4_StructuralOpt",
+      "description": "3 consistent redundant eqs for 2 vars -> E001",
+      "ext": ".esml",
+      "source": "esml StructOver023Eq2VRedund version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  var y : Real init 1.0\n  eq e1: x + y = 3.0\n  eq e2: x - y = 1.0\n  eq e3: 2.0 * x + y = 5.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_over_03_nonlin_over",
+      "category": "4_StructuralOpt",
+      "description": "3 nonlinear eqs for 2 vars -> E001",
+      "ext": ".esml",
+      "source": "esml StructOver03NonlinOver version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  var y : Real init 1.0\n  eq e1: x * x + y = 2.0\n  eq e2: x + y * y = 2.0\n  eq e3: x * y = 5.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_over_04_nocp0_trivial",
+      "category": "4_StructuralOpt",
+      "description": "2 contradictory trivial eqs (--no-cp0) -> E001",
+      "ext": ".esml",
+      "source": "esml StructOver04Nocp0Trivial version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  eq e1: x = 1.0\n  eq e2: x = 2.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2,
+      "extra_args": [
+        "--no-cp0"
+      ]
+    },
+    {
+      "id": "struct_over_05_4eq2v",
+      "category": "4_StructuralOpt",
+      "description": "4 linear eqs for 2 vars -> E001",
+      "ext": ".esml",
+      "source": "esml StructOver054Eq2V version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  var y : Real init 1.0\n  eq e1: x + y = 1.0\n  eq e2: x - y = 0.0\n  eq e3: 2.0 * x + 3.0 * y = 4.0\n  eq e4: 3.0 * x - y = 2.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_sing_01_parallel_lin",
+      "category": "4_StructuralOpt",
+      "description": "Parallel singular 2x2 inconsistent system -> E001",
+      "ext": ".esml",
+      "source": "esml StructSing01ParallelLin version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  var y : Real init 1.0\n  eq e1: x + y = 1.0\n  eq e2: 2.0 * x + 2.0 * y = 5.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_sing_02_trig_impossible",
+      "category": "4_StructuralOpt",
+      "description": "sin(x) = 2.5 impossible nonlinear eq -> E001",
+      "ext": ".esml",
+      "source": "esml StructSing02TrigImpossible version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 0.5\n  eq e1: sin(x) = 2.5\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_sing_03_no_real_quad",
+      "category": "4_StructuralOpt",
+      "description": "x^2 + 1 = 0 has no real root -> E001",
+      "ext": ".esml",
+      "source": "esml StructSing03NoRealQuad version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  eq e1: x * x + 1.0 = 0.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_sing_04_no_real_exp",
+      "category": "4_StructuralOpt",
+      "description": "exp(x) + 1 = 0 has no real root -> E001",
+      "ext": ".esml",
+      "source": "esml StructSing04NoRealExp version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 0.0\n  eq e1: exp(x) + 1.0 = 0.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_sing_05_3x3_rank2",
+      "category": "4_StructuralOpt",
+      "description": "3x3 rank-2 singular inconsistent system -> E001",
+      "ext": ".esml",
+      "source": "esml StructSing053X3Rank2 version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  var y : Real init 1.0\n  var z : Real init 1.0\n  eq e1: x + y + z = 1.0\n  eq e2: x - y + z = 2.0\n  eq e3: 2.0 * x + 2.0 * z = 9.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_sing_06_zero_coeff",
+      "category": "4_StructuralOpt",
+      "description": "x - x = 1 impossible eq -> E001",
+      "ext": ".esml",
+      "source": "esml StructSing06ZeroCoeff version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  var y : Real init 1.0\n  eq e1: x - x = 1.0\n  eq e2: y = 2.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "struct_sing_07_nonlin_cycle_incons",
+      "category": "4_StructuralOpt",
+      "description": "x^2 + y^2 = -5 impossible circle -> E001",
+      "ext": ".esml",
+      "source": "esml StructSing07NonlinCycleIncons version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  var x : Real init 1.0\n  var y : Real init 1.0\n  eq e1: x * x + y * y = -5.0\n  eq e2: x - y = 0.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n  obs m.y\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_01_infeas_lp",
+      "category": "4_StructuralOpt",
+      "description": "Infeasible LP (x >= 10 and x <= 5) -> E001",
+      "ext": ".esml",
+      "source": "esml InfeasLp version \"3.0.0\"\nmodel M {\n  decision var x : Real in [0.0, 20.0]\n  con c1: x >= 10.0\n  con c2: x <= 5.0\n  obj min z: x\n}\nsystem S { inst m : M }\ntask t : optimize (system=S) { select m.z obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_02_infeas_milp",
+      "category": "4_StructuralOpt",
+      "description": "Infeasible MILP binary contradiction -> E001",
+      "ext": ".esml",
+      "source": "esml InfeasMilp version \"3.0.0\"\nmodel M {\n  decision discrete var u : Flag\n  decision var x : Real in [0.0, 10.0]\n  con c1: x <= 5.0 * u\n  con c2: x >= 6.0\n  obj min z: x\n}\nsystem S { inst m : M }\ntask t : optimize (system=S) { select m.z obs m.x obs m.u }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_03_bilevel_unbounded_s145",
+      "category": "4_StructuralOpt",
+      "description": "Bilevel unbounded leader variable -> S145",
+      "ext": ".esml",
+      "source": "esml BilevelUnb version \"3.0.0\"\nimport \"esml.std@3\"\nmodel Leader {\n  param yIn : Real [1] = 0.0\n  decision var x : Real [1]\n  obj min objL: x + yIn\n}\nmodel Follower {\n  param xIn : Real [1] = 0.0\n  decision var y : Real [1] in [0.0, 10.0]\n  con c1: xIn + y >= 5.0\n  obj min objF: y\n}\nsystem LS { inst l : Leader }\nsystem FS { inst f : Follower }\ntask t_bi : optimize {\n  bilevel (optimism=optimistic) {\n    leader (system=LS, objective=l.objL)\n    follower (system=FS, objective=f.objF)\n    map l.x -> f.xIn\n    map f.y -> l.yIn\n  }\n  obs l.x [1]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S145"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_04_release_inv_s129",
+      "category": "4_StructuralOpt",
+      "description": "Inverted task release bounds [10, 2] -> S129",
+      "ext": ".esml",
+      "source": "esml InvRel version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  decision var x : Real [1] in [0.0, 10.0]\n  obj min z: x\n}\nsystem S { inst m : M }\ntask t : optimize (system=S) {\n  select m.z\n  release m.x in [10.0, 2.0]\n  obs m.x [1]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S129"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_05_undecl_random_s130",
+      "category": "4_StructuralOpt",
+      "description": "robust_set targeting undeclared random path -> S130",
+      "ext": ".esml",
+      "source": "esml UndeclRand version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param d : Real [1] = 5.0\n  param extra : Real [1] = 1.0\n  decision var x : Real [1] in [0.0, 20.0]\n  con c1: x >= d + extra\n  obj min z: x\n}\nsystem S { inst m : M }\ntask t : optimize (system=S) {\n  select m.z\n  uncertainty {\n    random m.d (stage=recourse)\n    robust_set rs_bad (path=\"m.extra\", kind=box, deviation=\"0.5\")\n  }\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S130"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_06_bad_scen_prob_s143",
+      "category": "4_StructuralOpt",
+      "description": "Scenario probabilities sum to 1.5 -> S143/E001",
+      "ext": ".esml",
+      "source": "esml BadProb version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param d : Real [1] = 5.0\n  decision var x : Real [1] (stage=first) in [0.0, 20.0]\n  decision var y : Real [1] (stage=recourse) in [0.0, 20.0]\n  con c1 (stage=recourse): x + y >= d\n  obj min z: x + 2.0 * y\n}\nsystem S { inst m : M }\ntask t : optimize (system=S) {\n  select m.z\n  uncertainty {\n    random m.d (stage=recourse)\n    scenario s1 (probability=0.8) { override m.d = 4.0 }\n    scenario s2 (probability=0.7) { override m.d = 6.0 }\n  }\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S143",
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_07_neg_scen_prob_s143",
+      "category": "4_StructuralOpt",
+      "description": "Negative scenario probability -> S143/P003/E001",
+      "ext": ".esml",
+      "source": "esml NegProb version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param d : Real [1] = 5.0\n  decision var x : Real [1] (stage=first) in [0.0, 20.0]\n  decision var y : Real [1] (stage=recourse) in [0.0, 20.0]\n  con c1 (stage=recourse): x + y >= d\n  obj min z: x + 2.0 * y\n}\nsystem S { inst m : M }\ntask t : optimize (system=S) {\n  select m.z\n  uncertainty {\n    random m.d (stage=recourse)\n    scenario s1 (probability=-0.2) { override m.d = 4.0 }\n    scenario s2 (probability=1.2) { override m.d = 6.0 }\n  }\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S143",
+        "ESML-P003",
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_08_bad_cvar_alpha_s144",
+      "category": "4_StructuralOpt",
+      "description": "CVaR alpha > 1.0 -> S144/P003/E001",
+      "ext": ".esml",
+      "source": "esml BadCvar version \"3.0.0\"\nimport \"esml.std@3\"\nmodel M {\n  param d : Real [1] = 5.0\n  decision var x : Real [1] (stage=first) in [0.0, 20.0]\n  decision var y : Real [1] (stage=recourse) in [0.0, 20.0]\n  con c1 (stage=recourse): x + y >= d\n  obj min z: x + 2.0 * y\n}\nsystem S { inst m : M }\ntask t : optimize (system=S) {\n  select m.z\n  uncertainty {\n    random m.d (stage=recourse)\n    scenario s1 (probability=0.5) { override m.d = 4.0 }\n    scenario s2 (probability=0.5) { override m.d = 6.0 }\n  }\n  risk (measure=cvar, alpha=1.5, weight=0.5)\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S144",
+        "ESML-P003",
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_09_rh_stride_gt_win",
+      "category": "4_StructuralOpt",
+      "description": "rolling_horizon stride > window -> S129",
+      "ext": ".esml",
+      "source": "esml BadRhStride version \"3.0.0\"\nset T : time (sampleStep=\"1h\", count=6)\nmodel M {\n  param x0 : Real = 1.0\n  decision var x[T] : Real in [0.0, 10.0]\n  con c0: x[first(T)] = x0\n  con c1 (over t in T | ord(t, T) > 1.0): x[t] = x[prev(t)]\n  obj min z: sum(t in T, x[t])\n}\nsystem S { inst m : M }\ntask t : optimize (system=S) {\n  select m.z\n  rolling_horizon (set=T, window=2, stride=4, carry=\"m.x->m.x0\")\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S129"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_10_rh_zero_win",
+      "category": "4_StructuralOpt",
+      "description": "rolling_horizon window=0 -> P003/S129",
+      "ext": ".esml",
+      "source": "esml BadRhWin version \"3.0.0\"\nset T : time (sampleStep=\"1h\", count=6)\nmodel M {\n  param x0 : Real = 1.0\n  decision var x[T] : Real in [0.0, 10.0]\n  con c0: x[first(T)] = x0\n  obj min z: sum(t in T, x[t])\n}\nsystem S { inst m : M }\ntask t : optimize (system=S) {\n  select m.z\n  rolling_horizon (set=T, window=0, stride=1, carry=\"m.x->m.x0\")\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S129",
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_11_sched_tspan_conflict",
+      "category": "4_StructuralOpt",
+      "description": "schedule + tspan conflict -> S129",
+      "ext": ".esml",
+      "source": "esml BadSched version \"3.0.0\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 1.0\n  eq e1: tau * der(x) = -x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) {\n  tspan 0s .. 10s\n  schedule {\n    continue_for 5s\n  }\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S129"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_12_partitions_overlap",
+      "category": "4_StructuralOpt",
+      "description": "Overlapping co-sim partitions -> S129",
+      "ext": ".esml",
+      "source": "esml BadPart version \"3.0.0\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 1.0\n  eq e1: tau * der(x) = -x\n}\nsystem S {\n  inst a : M\n  inst b : M\n}\ntask t : simulate (system=S) {\n  tspan 0s .. 1s\n  partitions (strategy=partitioned, coord=jacobi, commStep=\"0.2s\") {\n    partition 1 (instances=\"a\")\n    partition 2 (instances=\"a,b\")\n  }\n  obs a.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S129"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_13_ctrl_missing_rh",
+      "category": "4_StructuralOpt",
+      "description": "control task missing rolling_horizon -> S129",
+      "ext": ".esml",
+      "source": "esml CtrlNoRh version \"3.0.0\"\nmodel M {\n  decision var x : Real in [0.0, 10.0]\n  obj min z: x\n}\nsystem S { inst m : M }\ntask t : control (system=S) {\n  select m.z\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S129"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_14_sens_missing_pert",
+      "category": "4_StructuralOpt",
+      "description": "sensitivity task missing perturbation -> S129",
+      "ext": ".esml",
+      "source": "esml SensNoPert version \"3.0.0\"\nmodel M {\n  param k : Real = 2.0\n  var x : Real init 2.0\n  eq e1: x = k\n}\nsystem S { inst m : M }\ntask t : sensitivity (system=S) {\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S129"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_15_gdp_unbounded_s131",
+      "category": "4_StructuralOpt",
+      "description": "GDP hull reformulation with unbounded var -> S131",
+      "ext": ".esml",
+      "source": "esml GdpUnb version \"3.0.0\"\nmodel M {\n  decision var x : Real\n  disjunction d1 (exactly=1) {\n    disjunct a { con ca: x >= 1.0 }\n    disjunct b { con cb: x <= -1.0 }\n  }\n  obj min z: x\n}\nsystem S { inst m : M }\ntask t : optimize (system=S) {\n  select m.z\n  solver pureMilp { gdpReformulation = \"hull\" }\n  obs m.x\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S131"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "opt_neg_16_bilevel_unb_follower_s145",
+      "category": "4_StructuralOpt",
+      "description": "Bilevel unbounded follower variable -> S145",
+      "ext": ".esml",
+      "source": "esml BilevelUnbF version \"3.0.0\"\nimport \"esml.std@3\"\nmodel Leader {\n  param yIn : Real [1] = 0.0\n  decision var x : Real [1] in [0.0, 10.0]\n  obj min objL: x + yIn\n}\nmodel Follower {\n  param xIn : Real [1] = 0.0\n  decision var y : Real [1]\n  con c1: xIn + y >= 5.0\n  obj min objF: y\n}\nsystem LS { inst l : Leader }\nsystem FS { inst f : Follower }\ntask t_bi : optimize {\n  bilevel (optimism=optimistic) {\n    leader (system=LS, objective=l.objL)\n    follower (system=FS, objective=f.objF)\n    map l.x -> f.xIn\n    map f.y -> l.yIn\n  }\n  obs l.x [1]\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S145"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_trav_01_parent_etc",
+      "category": "5_SecurityIntegrity",
+      "description": "Path traversal systemRef '../../../etc/passwd' -> D004",
+      "ext": ".esml",
+      "source": "project SecTrav01ParentEtc version \"3.0.0\"\nsystemRefs {\n  systemRef P = \"../../../etc/passwd\" (select=S)\n}\ntask t : steady (system=P) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-D004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_trav_02_abs_etc",
+      "category": "5_SecurityIntegrity",
+      "description": "Path traversal systemRef '/etc/passwd' -> D004",
+      "ext": ".esml",
+      "source": "project SecTrav02AbsEtc version \"3.0.0\"\nsystemRefs {\n  systemRef P = \"/etc/passwd\" (select=S)\n}\ntask t : steady (system=P) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-D004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_trav_03_file_uri",
+      "category": "5_SecurityIntegrity",
+      "description": "Path traversal systemRef 'file:///etc/passwd' -> D004",
+      "ext": ".esml",
+      "source": "project SecTrav03FileUri version \"3.0.0\"\nsystemRefs {\n  systemRef P = \"file:///etc/passwd\" (select=S)\n}\ntask t : steady (system=P) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-D004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_trav_04_dotfile",
+      "category": "5_SecurityIntegrity",
+      "description": "Path traversal systemRef '.secret/model.esml' -> D004",
+      "ext": ".esml",
+      "source": "project SecTrav04Dotfile version \"3.0.0\"\nsystemRefs {\n  systemRef P = \".secret/model.esml\" (select=S)\n}\ntask t : steady (system=P) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-D004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_trav_05_mid_dotdot",
+      "category": "5_SecurityIntegrity",
+      "description": "Path traversal systemRef 'models/../../etc/hosts' -> D004",
+      "ext": ".esml",
+      "source": "project SecTrav05MidDotdot version \"3.0.0\"\nsystemRefs {\n  systemRef P = \"models/../../etc/hosts\" (select=S)\n}\ntask t : steady (system=P) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-D004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_trav_06_backslash",
+      "category": "5_SecurityIntegrity",
+      "description": "Path traversal systemRef 'models\\\\evil.esml' -> D004",
+      "ext": ".esml",
+      "source": "project SecTrav06Backslash version \"3.0.0\"\nsystemRefs {\n  systemRef P = \"models\\\\evil.esml\" (select=S)\n}\ntask t : steady (system=P) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-D004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_trav_07_http_uri",
+      "category": "5_SecurityIntegrity",
+      "description": "Path traversal systemRef 'http://example.invalid/model.esml' -> D004",
+      "ext": ".esml",
+      "source": "project SecTrav07HttpUri version \"3.0.0\"\nsystemRefs {\n  systemRef P = \"http://example.invalid/model.esml\" (select=S)\n}\ntask t : steady (system=P) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-D004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_trav_08_dotdot_single",
+      "category": "5_SecurityIntegrity",
+      "description": "Path traversal systemRef '../outside.esml' -> D004",
+      "ext": ".esml",
+      "source": "project SecTrav08DotdotSingle version \"3.0.0\"\nsystemRefs {\n  systemRef P = \"../outside.esml\" (select=S)\n}\ntask t : steady (system=P) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-D004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_sha_01",
+      "category": "5_SecurityIntegrity",
+      "description": "SHA-256 mismatch #1 -> D002",
+      "ext": ".esml",
+      "source": "project ShaTamper1 version \"3.0.0\"\nsystemRefs {\n  systemRef P = \"target.esml\" (select=S, sha256=\"0000000000000000000000000000000000000000000000000000000000000000\")\n}\ntask t : steady (system=P) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-D002"
+      ],
+      "determinism_runs": 2,
+      "extra_files": {
+        "target.esml": "esml Target version \"3.0.0\"\nmodel M { var x : Real init 1.0 eq e1: x = 1.0 }\nsystem S { inst m : M }\n"
+      }
+    },
+    {
+      "id": "sec_sha_02",
+      "category": "5_SecurityIntegrity",
+      "description": "SHA-256 mismatch #2 -> D002",
+      "ext": ".esml",
+      "source": "project ShaTamper2 version \"3.0.0\"\nsystemRefs {\n  systemRef P = \"target.esml\" (select=S, sha256=\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\")\n}\ntask t : steady (system=P) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-D002"
+      ],
+      "determinism_runs": 2,
+      "extra_files": {
+        "target.esml": "esml Target version \"3.0.0\"\nmodel M { var x : Real init 1.0 eq e1: x = 1.0 }\nsystem S { inst m : M }\n"
+      }
+    },
+    {
+      "id": "sec_sha_03",
+      "category": "5_SecurityIntegrity",
+      "description": "SHA-256 mismatch #3 -> D002",
+      "ext": ".esml",
+      "source": "project ShaTamper3 version \"3.0.0\"\nsystemRefs {\n  systemRef P = \"target.esml\" (select=S, sha256=\"1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef\")\n}\ntask t : steady (system=P) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-D002"
+      ],
+      "determinism_runs": 2,
+      "extra_files": {
+        "target.esml": "esml Target version \"3.0.0\"\nmodel M { var x : Real init 1.0 eq e1: x = 1.0 }\nsystem S { inst m : M }\n"
+      }
+    },
+    {
+      "id": "sec_proj_01_cycle",
+      "category": "5_SecurityIntegrity",
+      "description": "2-file circular project systemRef -> S129",
+      "ext": ".esml",
+      "source": "project PA version \"3.0.0\"\nsystemRefs { systemRef RefB = \"pb.esml\" (select=S) }\ntask t : steady (system=RefB) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S129"
+      ],
+      "determinism_runs": 2,
+      "extra_files": {
+        "pb.esml": "project PB version \"3.0.0\"\nsystemRefs { systemRef RefA = \"sec_proj_01_cycle.esml\" (select=S) }\ntask t : steady (system=RefA) { obs m.x }\n"
+      }
+    },
+    {
+      "id": "sec_proj_02_self_ref",
+      "category": "5_SecurityIntegrity",
+      "description": "Self-referencing project document -> S129",
+      "ext": ".esml",
+      "source": "project SelfP version \"3.0.0\"\nsystemRefs { systemRef Self = \"sec_proj_02_self_ref.esml\" (select=S) }\ntask t : steady (system=Self) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S129"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_proj_03_missing_file",
+      "category": "5_SecurityIntegrity",
+      "description": "Project systemRef to nonexistent file -> T001",
+      "ext": ".esml",
+      "source": "project MissF version \"3.0.0\"\nsystemRefs { systemRef P = \"does_not_exist.esml\" (select=S) }\ntask t : steady (system=P) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_proj_04_missing_select",
+      "category": "5_SecurityIntegrity",
+      "description": "Project systemRef selecting nonexistent system -> T001",
+      "ext": ".esml",
+      "source": "project MissSel version \"3.0.0\"\nsystemRefs { systemRef P = \"target.esml\" (select=NoSuchSystem) }\ntask t : steady (system=P) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001"
+      ],
+      "determinism_runs": 2,
+      "extra_files": {
+        "target.esml": "esml Target version \"3.0.0\"\nmodel M { var x : Real init 1.0 eq e1: x = 1.0 }\nsystem S { inst m : M }\n"
+      }
+    },
+    {
+      "id": "sec_proj_05_no_tasks",
+      "category": "5_SecurityIntegrity",
+      "description": "Project declaring zero tasks -> S129",
+      "ext": ".esml",
+      "source": "project NoTask version \"3.0.0\"\nsystemRefs { systemRef P = \"target.esml\" (select=S) }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-S129"
+      ],
+      "determinism_runs": 2,
+      "extra_files": {
+        "target.esml": "esml Target version \"3.0.0\"\nmodel M { var x : Real init 1.0 eq e1: x = 1.0 }\nsystem S { inst m : M }\n"
+      }
+    },
+    {
+      "id": "sec_tbl_01_dup_key_used",
+      "category": "5_SecurityIntegrity",
+      "description": "Referenced table duplicate key -> T001",
+      "ext": ".esml",
+      "source": "esml DupKeyUsed version \"3.0.0\"\nset T : time (sampleStep=\"1h\", count=2)\ntable Data {\n  col t : Real (key)\n  col p : Real\n  row [1, 10.0]\n  row [1, 20.0]\n}\nmodel M {\n  param p[T] : Real from \"Data:p\"\n  var x : Real init 1.0\n  eq e1: x = sum(t in T, p[t])\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001",
+        "ESML-D006"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_tbl_02_missing_col_val_used",
+      "category": "5_SecurityIntegrity",
+      "description": "Referenced table missing column value -> T001",
+      "ext": ".esml",
+      "source": "esml ShortRowUsed version \"3.0.0\"\nset T : time (sampleStep=\"1h\", count=2)\ntable Data {\n  col t : Real (key)\n  col p : Real\n  row [1, 10.0]\n  row [2]\n}\nmodel M {\n  param p[T] : Real from \"Data:p\"\n  var x : Real init 1.0\n  eq e1: x = sum(t in T, p[t])\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001",
+        "ESML-D003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_tbl_03_missing_tbl_ref",
+      "category": "5_SecurityIntegrity",
+      "description": "Parameter binding from nonexistent table -> T001",
+      "ext": ".esml",
+      "source": "esml MissTbl version \"3.0.0\"\nset T : time (sampleStep=\"1h\", count=2)\nmodel M {\n  param v[T] : Real from \"GhostTable:val\"\n  var x : Real init 1.0\n  eq e1: x = sum(t in T, v[t])\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_tbl_04_missing_col_name",
+      "category": "5_SecurityIntegrity",
+      "description": "Parameter binding from nonexistent column -> T001",
+      "ext": ".esml",
+      "source": "esml MissCol version \"3.0.0\"\nset T : time (sampleStep=\"1h\", count=2)\ntable Data {\n  col t : Real (key)\n  col p : Real\n  row [1, 10.0]\n  row [2, 20.0]\n}\nmodel M {\n  param v[T] : Real from \"Data:ghost_col\"\n  var x : Real init 1.0\n  eq e1: x = sum(t in T, v[t])\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_canv_01_anchor",
+      "category": "5_SecurityIntegrity",
+      "description": "Dangling portAnchor in symbol -> C001",
+      "ext": ".esml",
+      "source": "esml BadAnch version \"3.0.0\"\nimport \"esml.std@3\"\next \"esml.ext.canvas\" (tier=official, required=false)\nmodel M {\n  var x : Real [1] init 1.0\n  eq e1: x = 1.0\n  symbol (equipmentClass=\"custom\", w=40.0, h=40.0) {\n    anchor ghostPort (x=0.0, y=20.0, side=left)\n  }\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x [1] }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-C001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_canv_02_node",
+      "category": "5_SecurityIntegrity",
+      "description": "Dangling canvas node -> C002",
+      "ext": ".esml",
+      "source": "esml BadNode version \"3.0.0\"\nimport \"esml.std@3\"\next \"esml.ext.canvas\" (tier=official, required=false)\nmodel M { var x : Real [1] init 1.0 eq e1: x = 1.0 }\nsystem S {\n  inst m : M\n  canvas (grid=10, w=320.0, h=240.0, theme=isa101Silent) {\n    node ghostInst (x=10.0, y=10.0, rot=0.0, mirrorX=false, mirrorY=false, zIndex=1)\n  }\n}\ntask t : steady (system=S) { obs m.x [1] }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-C002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_canv_03_overlay",
+      "category": "5_SecurityIntegrity",
+      "description": "Dangling canvas overlay target -> C004",
+      "ext": ".esml",
+      "source": "esml BadOvl version \"3.0.0\"\nimport \"esml.std@3\"\next \"esml.ext.canvas\" (tier=official, required=false)\nmodel M { var x : Real [1] init 1.0 eq e1: x = 1.0 }\nsystem S {\n  inst m : M\n  canvas (grid=10, w=320.0, h=240.0, theme=isa101Silent) {\n    node m (x=10.0, y=10.0, rot=0.0, mirrorX=false, mirrorY=false, zIndex=1)\n    overlay \"m.noSuchVar\" (x=15.0, y=15.0)\n  }\n}\ntask t : steady (system=S) { obs m.x [1] }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-C004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "sec_canv_04_missing_eqclass",
+      "category": "5_SecurityIntegrity",
+      "description": "Symbol missing required equipmentClass -> P004",
+      "ext": ".esml",
+      "source": "esml BadSym version \"3.0.0\"\nimport \"esml.std@3\"\next \"esml.ext.canvas\" (tier=official, required=false)\nmodel M {\n  var x : Real [1] init 1.0\n  eq e1: x = 1.0\n  symbol (w=40.0, h=40.0) {\n    anchor ghostPort (x=0.0, y=20.0, side=left)\n  }\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x [1] }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_01_sqrt_neg1",
+      "category": "6_ExtremeNumerics",
+      "description": "sqrt(-1.0) NaN -> E001",
+      "ext": ".esml",
+      "source": "esml Num01SqrtNeg1 version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = sqrt(-1.0)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_02_sqrt_neg_big",
+      "category": "6_ExtremeNumerics",
+      "description": "sqrt(-1e12) NaN -> E001",
+      "ext": ".esml",
+      "source": "esml Num02SqrtNegBig version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = sqrt(-1e12)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_03_ln_zero",
+      "category": "6_ExtremeNumerics",
+      "description": "ln(0.0) -Inf -> E001",
+      "ext": ".esml",
+      "source": "esml Num03LnZero version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = ln(0.0)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_04_ln_neg",
+      "category": "6_ExtremeNumerics",
+      "description": "ln(-5.0) NaN -> E001",
+      "ext": ".esml",
+      "source": "esml Num04LnNeg version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = ln(-5.0)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_05_log_neg",
+      "category": "6_ExtremeNumerics",
+      "description": "log(-1.0) NaN -> E001",
+      "ext": ".esml",
+      "source": "esml Num05LogNeg version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = log(-1.0)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_06_exp_1000",
+      "category": "6_ExtremeNumerics",
+      "description": "exp(1000.0) +Inf overflow -> E001",
+      "ext": ".esml",
+      "source": "esml Num06Exp1000 version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = exp(1000.0)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_07_exp_1e6",
+      "category": "6_ExtremeNumerics",
+      "description": "exp(1e6) +Inf overflow -> E001",
+      "ext": ".esml",
+      "source": "esml Num07Exp1E6 version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = exp(1e6)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_08_pow_1e200_2",
+      "category": "6_ExtremeNumerics",
+      "description": "1e200 ^ 2.0 overflow -> E001",
+      "ext": ".esml",
+      "source": "esml Num08Pow1E2002 version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = 1e200 ^ 2.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_09_pow_neg_half",
+      "category": "6_ExtremeNumerics",
+      "description": "(-2.0) ^ 0.5 NaN -> E001",
+      "ext": ".esml",
+      "source": "esml Num09PowNegHalf version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = (-2.0) ^ 0.5\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_10_pow_zero_neg",
+      "category": "6_ExtremeNumerics",
+      "description": "0.0 ^ (-1.0) Inf -> E001",
+      "ext": ".esml",
+      "source": "esml Num10PowZeroNeg version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = 0.0 ^ (-1.0)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_11_exp_param_ovf",
+      "category": "6_ExtremeNumerics",
+      "description": "exp(p) overflow with p=800 -> E001",
+      "ext": ".esml",
+      "source": "esml Num11ExpParamOvf version \"3.0.0\"\nmodel M {\n  param p : Real = 800.0\n  var x : Real init 1.0\n  eq e1: x = exp(p)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_12_sinh_ovf",
+      "category": "6_ExtremeNumerics",
+      "description": "exp(p) - exp(-p) overflow -> E001",
+      "ext": ".esml",
+      "source": "esml Num12SinhOvf version \"3.0.0\"\nmodel M {\n  param p : Real = 900.0\n  var x : Real init 1.0\n  eq e1: x = exp(p) - exp(-p)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_13_literal_1e9999",
+      "category": "6_ExtremeNumerics",
+      "description": "Literal 1e9999 overflows f64 -> P006",
+      "ext": ".esml",
+      "source": "esml Num13Literal1E9999 version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = 1e9999\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_14_literal_nan",
+      "category": "6_ExtremeNumerics",
+      "description": "Literal NaN identifier rejected -> T001",
+      "ext": ".esml",
+      "source": "esml Num14LiteralNan version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = NaN\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_15_literal_inf",
+      "category": "6_ExtremeNumerics",
+      "description": "Literal Inf identifier rejected -> T001",
+      "ext": ".esml",
+      "source": "esml Num15LiteralInf version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = Inf\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_16_literal_neg_inf",
+      "category": "6_ExtremeNumerics",
+      "description": "Literal -Infinity rejected -> T001",
+      "ext": ".esml",
+      "source": "esml Num16LiteralNegInf version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = -Infinity\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_17_nonlin_div_zero",
+      "category": "6_ExtremeNumerics",
+      "description": "Nonlinear x + 1/(x - 1) at init=1 -> E001",
+      "ext": ".esml",
+      "source": "esml Num17NonlinDivZero version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = x + 1.0 / (x - 1.0)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_18_nonlin_exp_ovf_x",
+      "category": "6_ExtremeNumerics",
+      "description": "Nonlinear x + exp(800.0) overflow -> E001",
+      "ext": ".esml",
+      "source": "esml Num18NonlinExpOvfX version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = x + exp(800.0)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_19_nonlin_sqrt_neg_x",
+      "category": "6_ExtremeNumerics",
+      "description": "sqrt(-abs(x) - 1.0) NaN -> E001",
+      "ext": ".esml",
+      "source": "esml Num19NonlinSqrtNegX version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = sqrt(-abs(x) - 1.0)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_20_nonlin_ln_neg_x",
+      "category": "6_ExtremeNumerics",
+      "description": "ln(-abs(x) - 1.0) NaN -> E001",
+      "ext": ".esml",
+      "source": "esml Num20NonlinLnNegX version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = ln(-abs(x) - 1.0)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_21_pow_10_400",
+      "category": "6_ExtremeNumerics",
+      "description": "10.0 ^ 400.0 Inf overflow -> E001",
+      "ext": ".esml",
+      "source": "esml Num21Pow10400 version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = 10.0 ^ 400.0\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_22_exp_neg_div0",
+      "category": "6_ExtremeNumerics",
+      "description": "1.0 / exp(-1000.0) underflow-to-zero div -> E001",
+      "ext": ".esml",
+      "source": "esml Num22ExpNegDiv0 version \"3.0.0\"\nmodel M {\n  \n  var x : Real init 1.0\n  eq e1: x = 1.0 / exp(-1000.0)\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_23_ode_blowup_exp",
+      "category": "6_ExtremeNumerics",
+      "description": "ODE blow-up der(x) = exp(x) from x=50 -> E001",
+      "ext": ".esml",
+      "source": "esml OdeBlow1 version \"3.0.0\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 50.0\n  eq e1: tau * der(x) = exp(x)\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) { tspan 0s .. 1s obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_24_ode_blowup_quad",
+      "category": "6_ExtremeNumerics",
+      "description": "Finite-time blow-up der(x) = x^2 from x=10 -> E001",
+      "ext": ".esml",
+      "source": "esml OdeBlow2 version \"3.0.0\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 10.0\n  eq e1: tau * der(x) = x * x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) { tspan 0s .. 1s obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_25_ode_sqrt_neg",
+      "category": "6_ExtremeNumerics",
+      "description": "ODE domain exit sqrt(-x) -> NaN -> E001",
+      "ext": ".esml",
+      "source": "esml OdeSqrtNeg version \"3.0.0\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 1.0\n  eq e1: tau * der(x) = sqrt(-x)\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) { tspan 0s .. 1s obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_26_ode_huge_scale",
+      "category": "6_ExtremeNumerics",
+      "description": "ODE with 1e300 initial state overflow -> E001",
+      "ext": ".esml",
+      "source": "esml OdeHuge version \"3.0.0\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 1e300\n  eq e1: tau * der(x) = x * x\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) { tspan 0s .. 1s obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "num_27_ode_ln_neg",
+      "category": "6_ExtremeNumerics",
+      "description": "ODE domain exit ln(-x) -> E001",
+      "ext": ".esml",
+      "source": "esml OdeLnNeg version \"3.0.0\"\nmodel M {\n  param tau : Time [s] = 1.0\n  state var x : Real init 2.0\n  eq e1: tau * der(x) = ln(-x)\n}\nsystem S { inst m : M }\ntask t : simulate (system=S) { tspan 0s .. 1s obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_id_01_model_dunder",
+      "category": "7_ParserSchemaMat",
+      "description": "Model name with __ -> P005",
+      "ext": ".esml",
+      "source": "esml T1 version \"3.0.0\"\nmodel Bad__Model { var x : Real init 1.0 eq e1: x = 1.0 }\nsystem S { inst m : Bad__Model }\ntask t : steady (system=S) { obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_id_02_var_dunder",
+      "category": "7_ParserSchemaMat",
+      "description": "Var name with __ -> P005",
+      "ext": ".esml",
+      "source": "esml T2 version \"3.0.0\"\nmodel M { var x__y : Real init 1.0 eq e1: x__y = 1.0 }\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x__y }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_id_03_param_dunder",
+      "category": "7_ParserSchemaMat",
+      "description": "Param name with __ -> P005",
+      "ext": ".esml",
+      "source": "esml T3 version \"3.0.0\"\nmodel M { param p__1 : Real = 1.0 var x : Real init 1.0 eq e1: x = p__1 }\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_id_04_sys_dunder",
+      "category": "7_ParserSchemaMat",
+      "description": "System name with __ -> P005",
+      "ext": ".esml",
+      "source": "esml T4 version \"3.0.0\"\nmodel M { var x : Real init 1.0 eq e1: x = 1.0 }\nsystem S__1 { inst m : M }\ntask t : steady (system=S__1) { obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_id_05_inst_dunder",
+      "category": "7_ParserSchemaMat",
+      "description": "Instance name with __ -> P005",
+      "ext": ".esml",
+      "source": "esml T5 version \"3.0.0\"\nmodel M { var x : Real init 1.0 eq e1: x = 1.0 }\nsystem S { inst m__1 : M }\ntask t : steady (system=S) { obs m__1.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_id_06_task_dunder",
+      "category": "7_ParserSchemaMat",
+      "description": "Task name with __ -> P005",
+      "ext": ".esml",
+      "source": "esml T6 version \"3.0.0\"\nmodel M { var x : Real init 1.0 eq e1: x = 1.0 }\nsystem S { inst m : M }\ntask t__1 : steady (system=S) { obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_id_07_port_shadow",
+      "category": "7_ParserSchemaMat",
+      "description": "Port name shadows var name -> P004",
+      "ext": ".esml",
+      "source": "esml T7 version \"3.0.0\"\nportType P { potential v : Real init 0.0 flow f : Real init 0.0 }\nmodel M { port p : P (inlet) var p : Real init 1.0 eq e1: p = 1.0 }\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.p }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_id_08_eq_dunder",
+      "category": "7_ParserSchemaMat",
+      "description": "Equation name with __ -> P005",
+      "ext": ".esml",
+      "source": "esml T8 version \"3.0.0\"\nmodel M { var x : Real init 1.0 eq bad__eq: x = 1.0 }\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P005"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_enum_01_discipline",
+      "category": "7_ParserSchemaMat",
+      "description": "Invalid model discipline enum -> P003",
+      "ext": ".esml",
+      "source": "esml E1 version \"3.0.0\"\nmodel M (discipline=alchemy) { var x : Real init 1.0 eq e1: x = 1.0 }\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_enum_02_port_dir",
+      "category": "7_ParserSchemaMat",
+      "description": "Invalid port direction enum -> P004",
+      "ext": ".esml",
+      "source": "esml E2 version \"3.0.0\"\nportType P { potential v : Real init 0.0 flow f : Real init 0.0 }\nmodel M { port a : P (sideways) eq e1: a.v = 1.0 }\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.a.v }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_enum_03_task_kind",
+      "category": "7_ParserSchemaMat",
+      "description": "Invalid task kind enum -> P003",
+      "ext": ".esml",
+      "source": "esml E3 version \"3.0.0\"\nmodel M { var x : Real init 1.0 eq e1: x = 1.0 }\nsystem S { inst m : M }\ntask t : teleport (system=S) { obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_enum_04_sos_missing_type",
+      "category": "7_ParserSchemaMat",
+      "description": "SOS missing required type attr -> P004",
+      "ext": ".esml",
+      "source": "esml E4 version \"3.0.0\"\nmodel M { decision var w1 : Real in [0.0, 1.0] decision var w2 : Real in [0.0, 1.0] sos s: [w1, w2] obj min z: w1 + w2 }\nsystem S { inst m : M }\ntask t : optimize (system=S) { select m.z obs m.w1 }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_enum_05_sos_type",
+      "category": "7_ParserSchemaMat",
+      "description": "Invalid SOS type enum sos99 -> E001",
+      "ext": ".esml",
+      "source": "esml E5 version \"3.0.0\"\nmodel M { decision var w1 : Real in [0.0, 1.0] decision var w2 : Real in [0.0, 1.0] sos s (type=sos99): [w1, w2] obj min z: w1 + w2 }\nsystem S { inst m : M }\ntask t : optimize (system=S) { select m.z obs m.w1 }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_enum_06_opt_sense",
+      "category": "7_ParserSchemaMat",
+      "description": "Invalid objective sense enum -> P003",
+      "ext": ".esml",
+      "source": "esml E6 version \"3.0.0\"\nmodel M { decision var x : Real in [0.0, 1.0] obj median z: x }\nsystem S { inst m : M }\ntask t : optimize (system=S) { select m.z obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_enum_07_set_kind",
+      "category": "7_ParserSchemaMat",
+      "description": "Invalid set kind enum -> P003",
+      "ext": ".esml",
+      "source": "esml E7 version \"3.0.0\"\nset K : bogusKind (count=2)\nmodel M { var x : Real init 1.0 eq e1: x = 1.0 }\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P003"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_syn_01_empty",
+      "category": "7_ParserSchemaMat",
+      "description": "Empty file -> P006",
+      "ext": ".esml",
+      "source": "",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_syn_02_unclosed_brace",
+      "category": "7_ParserSchemaMat",
+      "description": "Unclosed model brace -> P006",
+      "ext": ".esml",
+      "source": "esml S2 version \"3.0.0\"\nmodel M { var x : Real init 1.0\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_syn_03_missing_ver",
+      "category": "7_ParserSchemaMat",
+      "description": "Missing version string -> P006",
+      "ext": ".esml",
+      "source": "esml S3\nmodel M { var x : Real init 1.0 eq e1: x = 1.0 }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_syn_04_stray_tokens",
+      "category": "7_ParserSchemaMat",
+      "description": "Garbage top-level tokens -> P006",
+      "ext": ".esml",
+      "source": "esml S4 version \"3.0.0\"\n@@@ ### $$$\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_syn_05_xml_malformed",
+      "category": "7_ParserSchemaMat",
+      "description": "Malformed XML unclosed tag -> P000",
+      "ext": ".esml.xml",
+      "source": "<esml name=\"X\" version=\"3.0.0\"><models><model name=\"M\"></esml>",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_syn_06_xml_unknown_elem",
+      "category": "7_ParserSchemaMat",
+      "description": "Unknown XML element <bogus/> -> P001/P003",
+      "ext": ".esml.xml",
+      "source": "<esml name=\"X\" version=\"3.0.0\"><bogus/></esml>",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_syn_07_xml_unknown_attr",
+      "category": "7_ParserSchemaMat",
+      "description": "Unknown XML attribute on <esml> -> P002/P003",
+      "ext": ".esml.xml",
+      "source": "<esml name=\"X\" version=\"3.0.0\" bogusAttr=\"1\"/>",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_syn_08_xml_legacy_esml",
+      "category": "7_ParserSchemaMat",
+      "description": "Legacy ESML v2 namespace root rejected by ESML v3.0 parser",
+      "ext": ".esml.xml",
+      "source": "<esml xmlns=\"https://www.ai4energy.cn/esml/v1\" name=\"X\" version=\"2.0\"/>",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_syn_09_deep_parens",
+      "category": "7_ParserSchemaMat",
+      "description": "Pathological 300-deep nested parentheses -> S146",
+      "ext": ".esml",
+      "source": "esml Deep version \"3.0.0\"\nmodel M {\n  var x : Real init 1.0\n  eq e1: x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1.0))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))\n}\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_syn_10_empty_expr",
+      "category": "7_ParserSchemaMat",
+      "description": "Empty RHS expression -> P006",
+      "ext": ".esml",
+      "source": "esml S10 version \"3.0.0\"\nmodel M { var x : Real init 1.0 eq e1: x = }\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_syn_11_xml_missing_ns",
+      "category": "7_ParserSchemaMat",
+      "description": "Canonical XML missing required xmlns -> P003",
+      "ext": ".esml.xml",
+      "source": "<esml name=\"X\" version=\"3.0.0\"/>",
+      "expected_outcome": "reject",
+      "allowed_codes": null,
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_sym_01_undef_var",
+      "category": "7_ParserSchemaMat",
+      "description": "Unresolved variable in equation -> T001",
+      "ext": ".esml",
+      "source": "esml U1 version \"3.0.0\"\nmodel M { var x : Real init 1.0 eq e1: x = missingVar }\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_sym_02_undef_model",
+      "category": "7_ParserSchemaMat",
+      "description": "System instantiates undefined model -> T001",
+      "ext": ".esml",
+      "source": "esml U2 version \"3.0.0\"\nsystem S { inst m : GhostModel }\ntask t : steady (system=S) { obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_sym_03_undef_porttype",
+      "category": "7_ParserSchemaMat",
+      "description": "Port uses undefined portType -> T001",
+      "ext": ".esml",
+      "source": "esml U4 version \"3.0.0\"\nmodel M { port p : GhostPort (inlet) eq e1: p.v = 1.0 }\nsystem S { inst m : M }\ntask t : steady (system=S) { obs m.p.v }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_sym_04_undef_set",
+      "category": "7_ParserSchemaMat",
+      "description": "Constraint over undefined set -> T001",
+      "ext": ".esml",
+      "source": "esml U5 version \"3.0.0\"\nmodel M { decision var x : Real in [0.0, 1.0] con c1 (over k in NoSet): x >= 0.0 obj min z: x }\nsystem S { inst m : M }\ntask t : optimize (system=S) { select m.z obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T001"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_sym_05_set_prev_oob",
+      "category": "7_ParserSchemaMat",
+      "description": "prev(first(T)) out-of-range -> T002",
+      "ext": ".esml",
+      "source": "esml U6 version \"3.0.0\"\nset T : time (sampleStep=\"1h\", count=3)\nmodel M { decision var x[T] : Real in [0.0, 10.0] con c1 (over t in T): x[t] = x[prev(t)] obj min z: sum(t in T, x[t]) }\nsystem S { inst m : M }\ntask t : optimize (system=S) { select m.z obs m.x }",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-T002"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_sym_06_mat_nrtl_m004",
+      "category": "7_ParserSchemaMat",
+      "description": "Unsupported material method NRTL -> M004",
+      "ext": ".esml",
+      "source": "esml MatNRTL version \"3.0.0\"\nimport \"esml.std@3\"\next \"https://ai4energy.cn/ns/esml/ext/materials/v3\" (tier=stableExt, required=true)\nset Comp = [CO, H2O, CO2, H2]\nmaterial Mix (provider=mmprops, method=NRTL, components=Comp, phases=\"V\", gibbsDuhemGate=consistentOnly, requireFinite=true) {\n  bip (CO, H2O) = 0.0\n  bip (CO, CO2) = 0.0\n  bip (CO, H2) = 0.0\n  bip (CO2, H2O) = 0.0\n  bip (CO2, H2) = 0.0\n  bip (H2, H2O) = 0.0\n}\nreactions WgsNet (components=Comp, checkBalance=true) {\n  reaction R1 (stoich=\"CO:-1,H2O:-1,CO2:1,H2:1\", rateKind=gibbs)\n}\nportType MStream (family=material) {\n  flow F : MassFlow [kg/s] init 1.0\n  stream w[Comp] : MassFraction [1] init [0.30, 0.40, 0.20, 0.10]\n  stream h : SpecificEnthalpy [kJ/kg] init 100.0\n  potential P : Pressure [bar] init 1.0\n}\nmodel SrcM {\n  param fSet : MassFlow [kg/s] = 1.0\n  param hSet : SpecificEnthalpy [kJ/kg] = 100.0\n  param pSet : Pressure [bar] = 1.0\n  param wSet[Comp] : MassFraction [1] = [0.30, 0.40, 0.20, 0.10]\n  port outlet : MStream (outlet)\n  eq f: outlet.F = -fSet\n  eq h: outlet.h = hSet\n  eq p: outlet.P = pSet\n  eq w (over i in Comp): outlet.w[i] = wSet[i]\n}\nmodel SnkM { port inlet : MStream (inlet) }\nmodel Rx (materialSlot=GasMix, reactionsSlot=RxnNet) {\n  param dT : TemperatureDifference [deltaK] = 10.0\n  param dP : Pressure [bar] = 0.1\n  port inlet : MStream (inlet)\n  port outlet : MStream (outlet)\n  var tOut : Temperature [K] init 520.0\n  var tEval : Temperature [K] init 530.0\n  eq mb: inlet.F + outlet.F = 0.0\n  eq eb: inlet.h - outlet.h = 0.0\n  eq dp: outlet.P = inlet.P - dP\n  eq th: outlet.h = materials.h(GasMix, tOut, outlet.P, outlet.w)\n  eq te: tEval = tOut + dT\n  eq gc: outlet.w = materials.gibbsMin(GasMix, tEval, outlet.P, inlet.w, RxnNet)\n}\nsystem S {\n  inst src : SrcM\n  inst rx : Rx (material=Mix, reactions=WgsNet)\n  inst snk : SnkM\n  connect src.outlet -> rx.inlet\n  connect rx.outlet -> snk.inlet\n}\ntask t : steady (system=S) { obs rx.tOut [K] }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-M004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_sym_07_mat_uniquac_m004",
+      "category": "7_ParserSchemaMat",
+      "description": "Unsupported material method UNIQUAC -> M004",
+      "ext": ".esml",
+      "source": "esml MatUNIQUAC version \"3.0.0\"\nimport \"esml.std@3\"\next \"https://ai4energy.cn/ns/esml/ext/materials/v3\" (tier=stableExt, required=true)\nset Comp = [CO, H2O, CO2, H2]\nmaterial Mix (provider=mmprops, method=UNIQUAC, components=Comp, phases=\"V\", gibbsDuhemGate=consistentOnly, requireFinite=true) {\n  bip (CO, H2O) = 0.0\n  bip (CO, CO2) = 0.0\n  bip (CO, H2) = 0.0\n  bip (CO2, H2O) = 0.0\n  bip (CO2, H2) = 0.0\n  bip (H2, H2O) = 0.0\n}\nreactions WgsNet (components=Comp, checkBalance=true) {\n  reaction R1 (stoich=\"CO:-1,H2O:-1,CO2:1,H2:1\", rateKind=gibbs)\n}\nportType MStream (family=material) {\n  flow F : MassFlow [kg/s] init 1.0\n  stream w[Comp] : MassFraction [1] init [0.30, 0.40, 0.20, 0.10]\n  stream h : SpecificEnthalpy [kJ/kg] init 100.0\n  potential P : Pressure [bar] init 1.0\n}\nmodel SrcM {\n  param fSet : MassFlow [kg/s] = 1.0\n  param hSet : SpecificEnthalpy [kJ/kg] = 100.0\n  param pSet : Pressure [bar] = 1.0\n  param wSet[Comp] : MassFraction [1] = [0.30, 0.40, 0.20, 0.10]\n  port outlet : MStream (outlet)\n  eq f: outlet.F = -fSet\n  eq h: outlet.h = hSet\n  eq p: outlet.P = pSet\n  eq w (over i in Comp): outlet.w[i] = wSet[i]\n}\nmodel SnkM { port inlet : MStream (inlet) }\nmodel Rx (materialSlot=GasMix, reactionsSlot=RxnNet) {\n  param dT : TemperatureDifference [deltaK] = 10.0\n  param dP : Pressure [bar] = 0.1\n  port inlet : MStream (inlet)\n  port outlet : MStream (outlet)\n  var tOut : Temperature [K] init 520.0\n  var tEval : Temperature [K] init 530.0\n  eq mb: inlet.F + outlet.F = 0.0\n  eq eb: inlet.h - outlet.h = 0.0\n  eq dp: outlet.P = inlet.P - dP\n  eq th: outlet.h = materials.h(GasMix, tOut, outlet.P, outlet.w)\n  eq te: tEval = tOut + dT\n  eq gc: outlet.w = materials.gibbsMin(GasMix, tEval, outlet.P, inlet.w, RxnNet)\n}\nsystem S {\n  inst src : SrcM\n  inst rx : Rx (material=Mix, reactions=WgsNet)\n  inst snk : SnkM\n  connect src.outlet -> rx.inlet\n  connect rx.outlet -> snk.inlet\n}\ntask t : steady (system=S) { obs rx.tOut [K] }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-M004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_sym_08_conn_type_mismatch",
+      "category": "7_ParserSchemaMat",
+      "description": "Connect incompatible portTypes -> P004",
+      "ext": ".esml",
+      "source": "esml BadConn version \"3.0.0\"\nportType PA { potential P : Real init 0.0 flow m : Real init 0.0 }\nportType PB { potential V : Real init 0.0 flow I : Real init 0.0 }\nmodel MA { port p : PA (outlet) eq e1: p.P = 1.0 }\nmodel MB { port q : PB (inlet) eq e1: q.V = 0.0 }\nsystem S {\n  inst a : MA\n  inst b : MB\n  connect c1 : a.p -> b.q\n}\ntask t : steady (system=S) { obs a.p.P }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_sym_09_undef_conn_inst",
+      "category": "7_ParserSchemaMat",
+      "description": "Connection references undeclared instance -> P004",
+      "ext": ".esml",
+      "source": "esml BadConnInst version \"3.0.0\"\nportType PA { potential P : Real init 0.0 flow m : Real init 0.0 }\nmodel MA { port p : PA (outlet) eq e1: p.P = 1.0 }\nsystem S {\n  inst a : MA\n  connect c1 : a.p -> ghost.p\n}\ntask t : steady (system=S) { obs a.p.P }\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-P004"
+      ],
+      "determinism_runs": 2
+    },
+    {
+      "id": "prs_sym_10_undef_obs_target",
+      "category": "7_ParserSchemaMat",
+      "description": "Check failing at runtime -> E001",
+      "ext": ".esml",
+      "source": "esml CheckFail version \"3.0.0\"\nmodel M { var x : Real init 1.0 eq e1: x = 2.0 }\nsystem S { inst m : M }\ntask t : steady (system=S) {\n  obs m.x\n  checks {\n    check must_be_99 : m.x = 99.0 (absTol=1e-6, relTol=1e-6)\n  }\n}\n",
+      "expected_outcome": "reject",
+      "allowed_codes": [
+        "ESML-E001"
+      ],
+      "determinism_runs": 2
+    }
+  ]
+}

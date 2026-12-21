@@ -1,0 +1,21 @@
+esml P4NegClockBoundaryS147 version "3.0.0"
+
+meta {
+  title "P4 negative: clockTick(c) inside continuous equation must fail [ESML-S147]"
+}
+
+model BadClockBoundary {
+  param tau : Time [s] = 1.0
+  state var x : Real init 0.0
+  clock c1 (period="100ms")
+  eq e1: tau * der(x) = ifelse(clockTick(c1), 1.0, 0.0)
+}
+
+system S {
+  inst m : BadClockBoundary
+}
+
+task t_sim : simulate (system=S) {
+  tspan 0s .. 1s
+  obs m.x
+}

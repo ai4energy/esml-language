@@ -1,0 +1,23 @@
+esml P3NegMalformedSos version "3.0.0"
+
+meta {
+  title "P3 negative: Missing required type attribute on sos must emit [ESML-P004]"
+  description "Declaring an SOS set without sosType must fail statically with ESML-P004."
+}
+
+import "esml.std@3"
+
+model BadSos {
+  decision var w1 : Real [1] in [0.0, 1.0]
+  decision var w2 : Real [1] in [0.0, 1.0]
+  sos bad_sos: [w1, w2]
+  obj min z: w1 + w2
+}
+
+system Sys {
+  inst m : BadSos
+}
+
+task t_opt : optimize (system=Sys) {
+  select m.z
+}

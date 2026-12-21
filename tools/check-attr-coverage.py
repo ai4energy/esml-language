@@ -235,7 +235,7 @@ def used_attrs(repo, negative_files):
         if "/.git/" in f:
             continue
         rel = os.path.relpath(f, repo)
-        if rel in negative_files:
+        if rel.replace(os.sep, "/").startswith(("conformance/", "spec/")) or rel in negative_files:
             continue
         text = strip_comment(Path(f).read_text(encoding="utf-8", errors="replace"))
         for m in ATTR_USE.finditer(text):
@@ -254,7 +254,7 @@ def host_of_attr(repo, attr, negative_files):
         if "/.git/" in f:
             continue
         rel = os.path.relpath(f, repo)
-        if rel in negative_files:
+        if rel.replace(os.sep, "/").startswith(("conformance/", "spec/")) or rel in negative_files:
             continue
         text = strip_comment(Path(f).read_text(encoding="utf-8", errors="replace"))
         for tm in tag_open.finditer(text):
@@ -276,7 +276,7 @@ def attr_hosts_map(repo, negative_files, attrs):
         if "/.git/" in f:
             continue
         rel = os.path.relpath(f, repo)
-        if rel in negative_files:
+        if rel.replace(os.sep, "/").startswith(("conformance/", "spec/")) or rel in negative_files:
             continue
         text = strip_comment(Path(f).read_text(encoding="utf-8", errors="replace"))
         for tm in tag_open.finditer(text):

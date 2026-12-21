@@ -1,0 +1,52 @@
+esml P5ChecksPerturbation version "3.0.0"
+
+meta {
+  title "P5b positive: Quantitative checks and parametric/state perturbation"
+  description "Verifies checks/check (with affine degC conversion) and perturbation across steady and simulate tasks."
+}
+
+import "esml.std@3"
+
+units {
+  unit J_K = 1.0 J/K
+  unit W_K = 1.0 W/K
+}
+
+types {
+  type ThermalCap [J_K] in [1.0, 1000000000.0]
+  type ThermalCond [W_K] in [0.0, 1000000.0]
+}
+
+model LinearThermalTank {
+  param C_th : ThermalCap = 1000.0
+  param UA : ThermalCond = 10.0
+  param T_amb : Temperature [K] = 300.0
+  param Q_in : Power [W] = 500.0
+  state var T : Temperature [K] init 300.0
+  var Q_loss : Power [W] init 0.0
+  eq eq_loss: Q_loss = UA * (T - T_amb)
+  eq eq_dyn: C_th * der(T) = Q_in - Q_loss
+}
+
+system TankSys {
+  inst tank : LinearThermalTank
+}
+
+task steady_checks : steady (system=TankSys) {
+  obs tank.T [degC]
+  obs tank.Q_loss [kW]
+  checks {
+    check T_kelvin : tank.T = 350.0 [K]
+    check T_celsius : tank.T = 76.85 [degC] (absTol=0.0001, relTol=0.0001)
+    check Q_kw : tank.Q_loss = 0.5 [kW]
+  }
+}
+
+task sim_param_perturbed : simulate (system=TankSys) {
+  tspan 0s .. 100s
+  perturbation (paths="tank.Q_in", delta=200.0)
+  obs tank.T [K]
+  checks {
+    check T_param_pert : tank.T = 344.24843912 [K] (absTol=0.0001, relTol=0.00001)
+  }
+}

@@ -1,0 +1,40 @@
+esml P3MilpIntegrality version "3.0.0"
+
+meta {
+  title "P3 positive: Pure MILP with binary/continuous decisions, bounds, objective, and mip_start"
+  description "Verifies P3 integrality + linear inequalities + mip_start warm hint solving to exact optimum."
+}
+
+import "esml.std@3"
+
+model UnitCommit (discipline=electrical) {
+  param cFixed : Currency [CUR] = 100.0
+  param cVar : EnergyPrice [CUR/MWh] = 30.0
+  param pMin : Power [MW] = 20.0
+  param pMax : Power [MW] = 80.0
+  param pDemand : Power [MW] = 50.0
+  param horizon : Time [h] = 1.0
+  decision discrete var u : Flag
+  decision var p : Power [MW] in [0.0, 80.0]
+  con lb: p >= pMin * u
+  con ub: p <= pMax * u
+  con dem: p >= pDemand
+  obj min cost: cFixed * u + cVar * p * horizon
+}
+
+system Sys {
+  inst uc : UnitCommit
+}
+
+task t_opt : optimize (system=Sys) {
+  select uc.cost
+  mip_start {
+    start uc.u = 1.0
+    start uc.p = 60.0 [MW]
+  }
+  solver pureMilp {
+    mipRelGap = "1e-6"
+  }
+  obs uc.u [1]
+  obs uc.p [MW]
+}

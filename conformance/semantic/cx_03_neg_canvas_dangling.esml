@@ -1,0 +1,25 @@
+esml CxNegCanvasDangling version "3.0.0"
+
+meta {
+  title "Contract C3 negative: Dangling canvas node instance must emit [ESML-C002]"
+  description "Placing a non-existent instance on canvas must fail with ESML-C002."
+}
+
+import "esml.std@3"
+ext "esml.ext.canvas" (tier=official, required=false)
+
+model Box {
+  var x : Real [1] init 1.0
+  eq e1: x = 1.0
+}
+
+system Sys {
+  inst b : Box
+  canvas (grid=10, w=320.0, h=240.0, theme=isa101Silent) {
+    node ghost_inst (x=40.0, y=40.0, rot=0.0, mirrorX=false, mirrorY=false, zIndex=1)
+  }
+}
+
+task t_steady : steady (system=Sys) {
+  obs b.x [1]
+}

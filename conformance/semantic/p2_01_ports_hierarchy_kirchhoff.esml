@@ -1,0 +1,53 @@
+esml P2PortsKirchhoff version "3.0.0"
+
+meta {
+  title "P2 positive: Custom portType, hierarchical instances, and Kirchhoff conservation"
+  description "Two hydraulic orifices in series connected via custom HydNode portType verify potential equality and sum(flow)=0."
+}
+
+import "esml.std@3"
+
+portType HydNode (family=fluid) {
+  potential P : Pressure [bar] init 5.0
+  flow mDot : MassFlow [kg/s] init 0.0
+}
+
+model PressSrc (discipline=fluid) {
+  param pSet : Pressure [bar] = 12.0
+  port out : HydNode (outlet)
+  eq fix_p: out.P = pSet
+}
+
+model SinkRef (discipline=fluid) {
+  param pAmb : Pressure [bar] = 0.0
+  port inn : HydNode (inlet)
+  eq fix_sink: inn.P = pAmb
+}
+
+model LinearResist (discipline=fluid) {
+  param pRef : Pressure [bar] = 2.0
+  param mRef : MassFlow [kg/s] = 1.0
+  port a : HydNode (inlet)
+  port b : HydNode (outlet)
+  var mFlow : MassFlow [kg/s] init 1.0
+  eq kcl: a.mDot + b.mDot = 0.0
+  eq flow_def: mFlow = a.mDot
+  eq darcy_lin: (a.P - b.P) * mRef = pRef * mFlow
+}
+
+system Divider (discipline=fluid) {
+  inst src : PressSrc
+  inst r1 : LinearResist
+  inst r2 : LinearResist
+  inst snk : SinkRef
+  connect c1 : src.out -> r1.a
+  connect c2 : r1.b -> r2.a
+  connect c3 : r2.b -> snk.inn
+}
+
+task t_steady : steady (system=Divider) {
+  override r1.pRef = 2.0 [bar]
+  override r2.pRef = 4.0 [bar]
+  obs r2.a.P [bar]
+  obs r1.mFlow [kg/s]
+}

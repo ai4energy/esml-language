@@ -1,0 +1,504 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai4energy.cn/ns/esml/meta/ssot-v3.json",
+  "title": "ESML v3.0 Open Standard SSOT Meta-Schema",
+  "type": "object",
+  "required": [
+    "meta",
+    "layers",
+    "resourceLimits",
+    "stdLib",
+    "scalars",
+    "exprGrammar",
+    "enums",
+    "builtins",
+    "elements",
+    "taskKindMatrix",
+    "solverParameterRegistry",
+    "diagnostics",
+    "extensions"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "language",
+        "specVersion",
+        "namespace",
+        "schemaId",
+        "normalizationPolicy",
+        "caseSensitivity",
+        "identifierRule",
+        "forbidSubstrings",
+        "indexBase",
+        "enumValueCase",
+        "mirrorTargets",
+        "generators"
+      ],
+      "properties": {
+        "indexBase": {
+          "const": 1
+        },
+        "normalizationPolicy": {
+          "const": "exact"
+        },
+        "caseSensitivity": {
+          "const": "sensitive"
+        },
+        "forbidSubstrings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mirrorTargets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "generators": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "layers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "resourceLimits": {
+      "type": "object",
+      "properties": {
+        "xmlMaxEntityExpansions": {
+          "type": "integer",
+          "const": 0
+        }
+      },
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 1
+      }
+    },
+    "stdLib": {
+      "type": "object",
+      "required": [
+        "package",
+        "baseUnits",
+        "derivedUnits",
+        "types",
+        "portTypes"
+      ],
+      "properties": {
+        "package": {
+          "type": "string"
+        },
+        "baseUnits": {
+          "type": "object"
+        },
+        "derivedUnits": {
+          "type": "object"
+        },
+        "types": {
+          "type": "object"
+        },
+        "portTypes": {
+          "type": "object"
+        }
+      }
+    },
+    "scalars": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "xsdBase",
+          "doc"
+        ],
+        "properties": {
+          "xsdBase": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string"
+          },
+          "grammarRef": {
+            "type": "string"
+          },
+          "forbidSubstrings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "doc": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "exprGrammar": {
+      "type": "object",
+      "required": [
+        "ebnf",
+        "precedence",
+        "rules"
+      ],
+      "properties": {
+        "ebnf": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "precedence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "enums": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "values",
+          "doc"
+        ],
+        "properties": {
+          "values": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "string"
+            }
+          },
+          "default": {
+            "type": "string"
+          },
+          "caseRule": {
+            "enum": [
+              "lowerCamelCase",
+              "standardId"
+            ]
+          },
+          "valueSupport": {
+            "type": "object"
+          },
+          "doc": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "builtins": {
+      "type": "object",
+      "required": [
+        "namingRule",
+        "functions"
+      ],
+      "properties": {
+        "namingRule": {
+          "type": "string"
+        },
+        "functions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "params",
+              "returns",
+              "category",
+              "unitRule",
+              "support",
+              "edition"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "params": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "returns": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "unitRule": {
+                "type": "string"
+              },
+              "support": {
+                "enum": [
+                  "implemented",
+                  "planned"
+                ]
+              },
+              "edition": {
+                "enum": [
+                  "lite",
+                  "pro"
+                ]
+              },
+              "replaces": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "elements": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "layer",
+          "classification",
+          "edition",
+          "support",
+          "status",
+          "since",
+          "content",
+          "doc",
+          "attrs",
+          "replaces",
+          "diagnostics"
+        ],
+        "properties": {
+          "layer": {
+            "enum": [
+              "core",
+              "data",
+              "extension",
+              "task",
+              "project",
+              "annotation"
+            ]
+          },
+          "classification": {
+            "enum": [
+              "model",
+              "task",
+              "solver",
+              "annotation"
+            ]
+          },
+          "edition": {
+            "enum": [
+              "lite",
+              "pro"
+            ]
+          },
+          "support": {
+            "enum": [
+              "implemented",
+              "planned"
+            ]
+          },
+          "status": {
+            "enum": [
+              "canonical",
+              "reserved"
+            ]
+          },
+          "since": {
+            "type": "string"
+          },
+          "root": {
+            "type": "boolean"
+          },
+          "extensionId": {
+            "type": "string"
+          },
+          "content": {
+            "enum": [
+              "empty",
+              "text",
+              "elements"
+            ]
+          },
+          "childOrder": {
+            "enum": [
+              "sequence",
+              "repeatableChoice"
+            ]
+          },
+          "foreignContent": {
+            "type": "object",
+            "required": [
+              "namespace",
+              "processContents",
+              "elementsOnly"
+            ],
+            "properties": {
+              "namespace": {
+                "const": "##other"
+              },
+              "processContents": {
+                "enum": [
+                  "lax",
+                  "skip",
+                  "strict"
+                ]
+              },
+              "elementsOnly": {
+                "const": true
+              }
+            }
+          },
+          "attrs": {
+            "type": "object"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "min",
+                "max"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "min": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "max": {
+                  "type": "integer",
+                  "minimum": -1
+                }
+              }
+            }
+          },
+          "constraints": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "replaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "doc": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "taskKindMatrix": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "allowedChildren",
+          "requiredChildren",
+          "edition",
+          "support"
+        ]
+      }
+    },
+    "solverParameterRegistry": {
+      "type": "object",
+      "required": [
+        "policy",
+        "params"
+      ],
+      "properties": {
+        "policy": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "type",
+              "backend",
+              "support"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "backend": {
+                "type": "string"
+              },
+              "support": {
+                "enum": [
+                  "implemented",
+                  "planned"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "object",
+      "required": [
+        "reservedExternalPrefixes",
+        "prefixes",
+        "codes"
+      ],
+      "properties": {
+        "reservedExternalPrefixes": {
+          "type": "object"
+        },
+        "prefixes": {
+          "type": "object"
+        },
+        "codes": {
+          "type": "object"
+        }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "required": [
+        "firstParty"
+      ],
+      "properties": {
+        "firstParty": {
+          "type": "array"
+        }
+      }
+    }
+  }
+}

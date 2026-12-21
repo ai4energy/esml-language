@@ -1,0 +1,52 @@
+esml P4ClocksMultirateEvent version "3.0.0"
+
+meta {
+  title "P4 positive: Multi-rate sub/super-sampled clocks + event clock"
+  description "Verifies clocks block with periodic, subSampled, superSampled, and event-triggered clock + reinit."
+}
+
+model MultirateEventCtrl {
+  param tau : Time [s] = 0.5
+  state var x : Real init 0.0
+  discrete var u_fast : Real init 0.0
+  discrete var u_slow : Real init 0.0
+  discrete var u_ultra : Real init 0.0
+  discrete var fast_ticks : Real init 0.0
+  discrete var slow_ticks : Real init 0.0
+  discrete var ultra_ticks : Real init 0.0
+  discrete var trip_count : Real init 0.0
+  clock fast (period="100ms")
+  clock slow (kind=subSampled, base=fast, factor=3)
+  clock ultra (kind=superSampled, base=fast, factor=2)
+  clock hi_trip (kind=event, condition="x >= 2.0")
+  eq plant_ode: tau * der(x) = hold(u_ultra) - x
+  when (clockTick(fast)) {
+    assign fast_ticks = previous(fast_ticks) + 1.0
+    assign u_fast = fast_ticks
+  }
+  when (clockTick(slow)) {
+    assign slow_ticks = previous(slow_ticks) + 1.0
+    assign u_slow = subSample(u_fast, 3.0)
+  }
+  when (clockTick(ultra)) {
+    assign ultra_ticks = previous(ultra_ticks) + 1.0
+    assign u_ultra = superSample(u_fast, 2.0)
+  }
+  when (clockTick(hi_trip)) {
+    assign trip_count = previous(trip_count) + 1.0
+    reinit x = 0.5
+  }
+}
+
+system MultirateSys {
+  inst ctrl : MultirateEventCtrl
+}
+
+task sim_multirate : simulate (system=MultirateSys) {
+  tspan 0s .. 0.9s
+  obs ctrl.x
+  obs ctrl.fast_ticks
+  obs ctrl.slow_ticks
+  obs ctrl.ultra_ticks
+  obs ctrl.trip_count
+}

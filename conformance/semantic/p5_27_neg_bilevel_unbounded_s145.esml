@@ -1,0 +1,38 @@
+esml P5NegBilevelUnboundedS145 version "3.0.0"
+
+meta {
+  title "P5 negative: Unbounded bilevel decision variable must fail loudly [ESML-S145]"
+}
+
+import "esml.std@3"
+
+model Leader {
+  param yIn : Real [1] = 0.0
+  decision var x : Real [1]
+  obj min objL: x + yIn
+}
+
+model Follower {
+  param xIn : Real [1] = 0.0
+  decision var y : Real [1] in [0.0, 10.0]
+  con c1: xIn + y >= 5.0
+  obj min objF: y
+}
+
+system LS {
+  inst l : Leader
+}
+
+system FS {
+  inst f : Follower
+}
+
+task t_bi : optimize {
+  bilevel (optimism=optimistic) {
+    leader (system=LS, objective=l.objL)
+    follower (system=FS, objective=f.objF)
+    map l.x -> f.xIn
+    map f.y -> l.yIn
+  }
+  obs l.x [1]
+}

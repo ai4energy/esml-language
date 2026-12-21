@@ -1,0 +1,23 @@
+esml P1NegDimMismatch version "3.0.0"
+
+meta {
+  title "P1 negative: Dimensional mismatch must emit [ESML-U001]"
+  description "Adding Length and Time must fail statically at L2 with ESML-U001."
+}
+
+import "esml.std@3"
+
+model BadDim (discipline=mechanical) {
+  param l0 : Length [m] = 3.0
+  param t0 : Time [s] = 2.0
+  var x : Length [m] init 5.0
+  eq bad_add: x = l0 + t0
+}
+
+system Sys {
+  inst m : BadDim
+}
+
+task t_steady : steady (system=Sys) {
+  obs m.x [m]
+}

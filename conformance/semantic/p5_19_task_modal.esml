@@ -1,0 +1,22 @@
+esml P5TaskModal version "3.0.0"
+
+meta {
+  title "P5a conformance: modal task kind eigenvalue, damping, and participation analysis"
+  description "ESML v3.0 conformance test: real-Schur/QR modal decomposition and stability classification."
+}
+
+import "esml.std@3"
+
+model Decay {
+  param tau : Time [s] = 5.0
+  state var x : Real [1] init 1.0
+  eq e1: tau * der(x) = -x
+}
+
+system Sys {
+  inst d : Decay
+}
+
+task t_modal : modal (system=Sys) {
+  obs d.x [1]
+}

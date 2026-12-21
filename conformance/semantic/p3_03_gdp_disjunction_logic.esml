@@ -1,0 +1,47 @@
+esml P3GdpDisjunctionLogic version "3.0.0"
+
+meta {
+  title "P3 positive: Derived sugar GDP disjunction + logic lowering to MILP"
+  description "Verifies Grossmann disjunction/disjunct and propositional logic lower cleanly to L4FlatIr."
+}
+
+import "esml.std@3"
+
+model TwoModeGen (discipline=electrical) {
+  param pDemand : Power [MW] = 40.0
+  param pMinB : Power [MW] = 20.0
+  param pMaxB : Power [MW] = 50.0
+  param cBase : EnergyPrice [CUR/MWh] = 25.0
+  param cPeak : EnergyPrice [CUR/MWh] = 60.0
+  param dtH : Time [h] = 1.0
+  decision var pBase : Power [MW] in [0.0, 50.0]
+  decision var pPeak : Power [MW] in [0.0, 50.0]
+  decision discrete var auxOn : Flag
+  con bal: pBase + pPeak >= pDemand
+  disjunction baseMode (exactly=1) {
+    disjunct on {
+      con min_b: pBase >= pMinB
+      con max_b: pBase <= pMaxB
+    }
+    disjunct off {
+      con zero_b: pBase = 0.0
+    }
+  }
+  logic link_aux: implies(baseMode.on, auxOn)
+  obj min total_cost: (cBase * pBase + cPeak * pPeak) * dtH
+}
+
+system Sys {
+  inst g : TwoModeGen
+}
+
+task t_opt : optimize (system=Sys) {
+  select g.total_cost
+  solver pureMilp {
+    gdpReformulation = "hull"
+    mipRelGap = "1e-6"
+  }
+  obs g.pBase [MW]
+  obs g.pPeak [MW]
+  obs g.auxOn [1]
+}

@@ -1,0 +1,22 @@
+esml P5TaskLinearize version "3.0.0"
+
+meta {
+  title "P5a conformance: linearize task kind state-space (A, B, C, D) extraction"
+  description "ESML v3.0 conformance test: operating-point symbolic + Schur-complement linearization with FD cross-check."
+}
+
+import "esml.std@3"
+
+model Decay {
+  param tau : Time [s] = 5.0
+  state var x : Real [1] init 1.0
+  eq e1: tau * der(x) = -x
+}
+
+system Sys {
+  inst d : Decay
+}
+
+task t_lin : linearize (system=Sys) {
+  obs d.x [1]
+}

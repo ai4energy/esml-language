@@ -1,0 +1,29 @@
+esml P1SiUnitsSteady version "3.0.0"
+
+meta {
+  title "P1 positive: SI canonical conversion across kW, bar, kJ/kg, kg/s"
+  description "Verifies L2 canonical SI conversion and steady-state energy balance."
+}
+
+import "esml.std@3"
+
+model Heater (discipline=thermal) {
+  param mDot : MassFlow [kg/s] = 2.0
+  param hIn : SpecificEnthalpy [kJ/kg] = 100.0
+  param qIn : Power [kW] = 50.0
+  param pIn : Pressure [bar] = 2.0
+  param dp : Pressure [kPa] = 20.0
+  var hOut : SpecificEnthalpy [kJ/kg] init 120.0
+  var pOut : Pressure [bar] init 1.8
+  eq energy_bal: mDot * (hOut - hIn) = qIn
+  eq pres_bal: pOut = pIn - dp
+}
+
+system Sys {
+  inst htr : Heater
+}
+
+task t_steady : steady (system=Sys) {
+  obs htr.hOut [kJ/kg]
+  obs htr.pOut [bar]
+}

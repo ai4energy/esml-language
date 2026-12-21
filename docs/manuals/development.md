@@ -98,7 +98,7 @@ esml simulate path/to/example.esml -L path/to/library
 1. 提交只含本仓改动；不把引擎/书仓文件带进来；
 2. 跑 `make check` + `tools/check-examples.py --self-test`；
 3. 提交（**不加** `Co-Authored-By` 尾注）；
-4. 发版：更新版本说明 → 打 annotated tag `vX.Y.Z` → 推 `origin`（若配双远端则同步 `ai4energy` / `ai4ecom`）；
+4. 发版：更新版本说明 → 打 annotated tag `vX.Y.Z` → 推 `ai4energy`；
 5. 通知引擎仓 bump 子模块指针（见部署手册）。
 
 ## 7. 常见问题

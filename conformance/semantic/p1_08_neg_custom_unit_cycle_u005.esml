@@ -1,0 +1,26 @@
+esml P1NegCustomUnitCycleU005 version "3.0.0"
+
+meta {
+  title "P1 negative: Cyclic user unit definitions must emit [ESML-U005]"
+  description "Verifies L2 3-color DFS cycle rejection for custom units."
+}
+
+import "esml.std@3"
+
+units {
+  unit foo = 2.0 bar_u
+  unit bar_u = 0.5 foo
+}
+
+model M {
+  var x : Real [1] init 1.0
+  eq e1: x = 1.0
+}
+
+system Sys {
+  inst m : M
+}
+
+task t_steady : steady (system=Sys) {
+  obs m.x [1]
+}

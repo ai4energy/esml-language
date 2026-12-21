@@ -151,7 +151,7 @@ def used_elements(repo, xsd_dir, negative_files, exclude_repo=None):
         if "/.git/" in f:
             continue
         rel = os.path.relpath(f, repo)
-        if rel in negative_files:
+        if rel.replace(os.sep, "/").startswith(("conformance/", "spec/")) or rel in negative_files:
             continue
         text = strip_comment(Path(f).read_text(encoding="utf-8", errors="replace"))
         for m in TAG.finditer(text):

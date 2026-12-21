@@ -1,0 +1,34 @@
+esml P3PwlSosSugar version "3.0.0"
+
+meta {
+  title "P3 positive: Derived sugar pwl and sos (sos1) lowering to MILP"
+  description "Verifies piecewiseLinear response curve and SOS1 constraint lower to L4FlatIr."
+}
+
+import "esml.std@3"
+
+model PwlSosOpt (discipline=electrical) {
+  decision var x : Real [1] in [0.0, 10.0]
+  decision var y : Real [1] in [0.0, 100.0]
+  decision var w1 : Real [1] in [0.0, 1.0]
+  decision var w2 : Real [1] in [0.0, 1.0]
+  con req_x: x >= 6.0
+  con sum_w: w1 + w2 = 1.0
+  pwl cost_curve: y = pwl(x, [0.0, 5.0, 10.0] -> [0.0, 10.0, 40.0])
+  sos pick_one (type=sos1): [w1, w2]
+  obj min z: y + 5.0 * w1 + 2.0 * w2
+}
+
+system Sys {
+  inst m : PwlSosOpt
+}
+
+task t_opt : optimize (system=Sys) {
+  select m.z
+  solver pureMilp {
+    mipRelGap = "1e-6"
+  }
+  obs m.x [1]
+  obs m.y [1]
+  obs m.w2 [1]
+}

@@ -1,0 +1,33 @@
+esml ThermalTankModel version "3.0.0"
+
+meta {
+  title "Lumped First-Principles Thermal Storage Tank"
+  description "Referenced plant model for project scenarioChain steady-to-transient conformance test."
+}
+
+units {
+  unit W_K = 1.0 W/K
+  unit J_K = 1.0 J/K
+}
+
+types {
+  type ThermalCapacity [J_K] in [1.0, 1000000000000.0]
+  type ThermalConductance [W_K] in [0.0, 1000000.0]
+}
+
+model ThermalTank {
+  param C_th : ThermalCapacity = 200000.0
+  param UA : ThermalConductance = 100.0
+  param T_amb : Temperature [K] = 293.15
+  param q_in : Power [W] = 5000.0
+  state var T : Temperature [K] in [250.0, 500.0] init 293.15
+  var q_loss : Power [W]
+  var q_net : Power [W]
+  eq eq_loss: q_loss = UA * (T - T_amb)
+  eq eq_net: q_net = q_in - q_loss
+  eq eq_temp: C_th * der(T) = q_net
+}
+
+system TankPlant {
+  inst tank : ThermalTank
+}

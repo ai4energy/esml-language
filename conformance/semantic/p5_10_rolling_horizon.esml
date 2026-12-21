@@ -1,0 +1,55 @@
+esml P5RollingHorizon version "3.0.0"
+
+meta {
+  title "P5b positive: Receding-horizon closed-loop BESS optimization"
+  description "Verifies rollingHorizon (window=3, stride=2, carry) with closed-loop state trajectory and realized cost checks."
+}
+
+import "esml.std@3"
+
+table PriceData {
+  col t : Real (key)
+  col price : EnergyPrice [CUR/MWh]
+  row [1, 10.0]
+  row [2, 50.0]
+  row [3, 20.0]
+  row [4, 60.0]
+  row [5, 15.0]
+  row [6, 55.0]
+}
+
+set T : time (sampleStep="1h", count=6)
+
+model BessDispatch {
+  param price[T] : EnergyPrice [CUR/MWh] from "PriceData:price"
+  param p_load : Power [MW] = 5.0
+  param soc_init : Energy [MWh] = 2.0
+  decision var p_grid[T] : Power [MW] in [0.0, 20.0]
+  decision var p_chg[T] : Power [MW] in [0.0, 5.0]
+  decision var p_dis[T] : Power [MW] in [0.0, 5.0]
+  decision var soc[T] : Energy [MWh] in [0.0, 10.0]
+  con c_bal (over t in T): p_grid[t] + p_dis[t] = p_load + p_chg[t]
+  con c_soc0: soc[first(T)] = soc_init + (p_chg[first(T)] - p_dis[first(T)]) * dt(T)
+  con c_soc (over t in T | ord(t, T) > 1.0): soc[t] = soc[prev(t)] + (p_chg[t] - p_dis[t]) * dt(T)
+  obj min total_cost: sum(t in T, price[t] * p_grid[t] * dt(T))
+}
+
+system Microgrid {
+  inst bess : BessDispatch
+}
+
+task rh_dispatch : optimize (system=Microgrid) {
+  select bess.total_cost
+  rolling_horizon (set=T, window=3, stride=2, carry="bess.soc->bess.soc_init")
+  obs bess.soc [MWh]
+  obs bess.p_grid [MW]
+  checks {
+    check soc_t1 : "bess.soc[1]" = 7.0 [MWh] (absTol=0.00001, relTol=0.00001)
+    check soc_t2 : "bess.soc[2]" = 2.0 [MWh] (absTol=0.00001, relTol=0.00001)
+    check soc_t3 : "bess.soc[3]" = 5.0 [MWh] (absTol=0.00001, relTol=0.00001)
+    check soc_t4 : "bess.soc[4]" = 0.0 [MWh] (absTol=0.00001, relTol=0.00001)
+    check soc_t5 : "bess.soc[5]" = 5.0 [MWh] (absTol=0.00001, relTol=0.00001)
+    check soc_t6 : "bess.soc[6]" = 0.0 [MWh] (absTol=0.00001, relTol=0.00001)
+    check closed_loop_cost : bess.total_cost = 410.0 (absTol=0.0001, relTol=0.00001)
+  }
+}

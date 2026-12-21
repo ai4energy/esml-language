@@ -1,0 +1,21 @@
+esml P5NegSensitivityMissingPert version "3.0.0"
+
+meta {
+  title "P5a negative: sensitivity task without required perturbation must fail [ESML-S129]"
+}
+
+model Tank {
+  param tau : Time [s] = 10.0
+  param T_set : Temperature [K] = 320.0
+  state var T : Temperature [K] init 300.0
+  eq e1: tau * der(T) = T_set - T
+}
+
+system S {
+  inst t : Tank
+}
+
+task t_sens : sensitivity (system=S) {
+  tspan 0s .. 60s
+  obs t.T [K]
+}

@@ -1,0 +1,60 @@
+esml P4ClocksPeriodicPi version "3.0.0"
+
+meta {
+  title "P4 positive: Synchronous periodic PI controller on thermal plant"
+  description "10ms periodic digital PI loop using clock, clockTick, firstTick, previous, and hold."
+}
+
+units {
+  unit J_K = 1.0 J/K
+  unit W_K = 1.0 W/K
+  unit W_Ks = 1.0 W/(K*s)
+}
+
+types {
+  type ThermalCap [J_K]
+  type ThermalCond [W_K]
+  type PropGain [W_K]
+  type IntGain [W_Ks]
+}
+
+model ThermalPiPlant {
+  param c_th : ThermalCap [J_K] = 100.0
+  param g_loss : ThermalCond [W_K] = 20.0
+  param t_amb : Temperature [K] = 300.0
+  param t_ref : Temperature [K] = 350.0
+  param kp : PropGain [W_K] = 40.0
+  param ki : IntGain [W_Ks] = 10.0
+  param dt_ctrl : Time [s] = 0.01
+  state var T : Temperature [K] init 300.0
+  discrete var e_int : Power [W] init 0.0
+  discrete var u : Power [W] init 0.0
+  discrete var ticks : Real init 0.0
+  discrete var saw_first : Real init 0.0
+  clock ctrl (period="10ms")
+  eq thermal_balance: c_th * der(T) = hold(u) - g_loss * (T - t_amb)
+  when (clockTick(ctrl)) {
+    assign ticks = previous(ticks) + 1.0
+    assign saw_first = ifelse(firstTick(ctrl), 1.0, previous(saw_first))
+    assign e_int = ifelse(firstTick(ctrl), 0.0, previous(e_int) + dt_ctrl * ki * (t_ref - T))
+    assign u = kp * (t_ref - T) + e_int
+  }
+}
+
+system ThermalControlSys {
+  inst plant : ThermalPiPlant
+}
+
+task sim_pi : simulate (system=ThermalControlSys) {
+  tspan 0s .. 1s
+  solver_params {
+    absTol = "1e-12"
+    maxStep = "0.002"
+    relTol = "1e-11"
+  }
+  obs plant.T [K]
+  obs plant.u [W]
+  obs plant.e_int [W]
+  obs plant.ticks
+  obs plant.saw_first
+}

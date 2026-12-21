@@ -1,0 +1,31 @@
+esml P3ComplementarityIfelse version "3.0.0"
+
+meta {
+  title "P3 positive: Complementarity (perp) and ternary/ifelse desugaring"
+  description "Verifies P3 complementarity 0 <= a perp b >= 0 in optimize and ternary ?: desugaring."
+}
+
+import "esml.std@3"
+
+model ReliefClamp (discipline=fluid) {
+  param pIn : Pressure [bar] = 5.0
+  param pSet : Pressure [bar] = 3.0
+  param kGain : Real [1] = 2.0
+  decision var pOut : Pressure [bar] in [0.0, 10.0]
+  decision var qRelief : Real [1] in [0.0, 10.0]
+  decision var modeFlag : Real [1] in [0.0, 10.0]
+  con clamp_eq: pOut = (pIn > pSet) ? pSet : pIn
+  comp relief_mcp: pSet - pOut >= 0.0 perp qRelief >= 0.0
+  con flag_eq: modeFlag = ifelse(pIn > pSet, kGain, 0.0)
+  obj min loss: qRelief + 0.0 * modeFlag
+}
+
+system Sys {
+  inst rc : ReliefClamp
+}
+
+task t_opt : optimize (system=Sys) {
+  select rc.loss
+  obs rc.pOut [bar]
+  obs rc.modeFlag [1]
+}

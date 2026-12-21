@@ -1,0 +1,21 @@
+esml P2NegUnresolvedSymbol version "3.0.0"
+
+meta {
+  title "P2 negative: Unresolved symbol reference must emit [ESML-T001]"
+  description "Referencing an undeclared symbol in an equation must fail statically with ESML-T001."
+}
+
+import "esml.std@3"
+
+model BadRef {
+  var x : Real [1] init 1.0
+  eq e1: x = ghost_param + 1.0
+}
+
+system Sys {
+  inst m : BadRef
+}
+
+task t_steady : steady (system=Sys) {
+  obs m.x [1]
+}

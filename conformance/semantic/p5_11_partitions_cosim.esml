@@ -1,0 +1,73 @@
+esml P5PartitionsCosim version "3.0.0"
+
+meta {
+  title "P5b positive: Partitioned Gauss-Seidel and Jacobi co-simulation"
+  description "Verifies partitions/partition across differential and algebraic subsystems under both Gauss-Seidel and Jacobi coordination."
+}
+
+import "esml.std@3"
+
+units {
+  unit J_K = 1.0 J/K
+  unit W_K = 1.0 W/K
+}
+
+types {
+  type ThermalCap [J_K] in [1.0, 1000000000.0]
+  type ThermalCond [W_K] in [0.0, 1000000.0]
+}
+
+portType TempSignal (family=signal) {
+  signal T : Temperature [K]
+}
+
+model HeatedZone {
+  param C_th : ThermalCap = 100.0
+  param G_loss : ThermalCond = 10.0
+  param T_amb : Temperature [K] = 300.0
+  param Q_in : Power [W] = 500.0
+  port out_T : TempSignal (outlet)
+  state var T : Temperature [K] init 300.0
+  eq eq_dyn: C_th * der(T) = Q_in - G_loss * (T - T_amb)
+  eq eq_out: out_T.T = T
+}
+
+model RecoveryStage {
+  param T_amb : Temperature [K] = 300.0
+  port in_T : TempSignal (inlet)
+  var T_rec : Temperature [K] init 300.0
+  eq eq_rec: T_rec = T_amb + 0.5 * (in_T.T - T_amb)
+}
+
+system TwoZonePlant {
+  inst zone1 : HeatedZone
+  inst zone2 : RecoveryStage
+  connect c_temp : zone1.out_T -> zone2.in_T
+}
+
+task cosim_gs : simulate (system=TwoZonePlant) {
+  tspan 0s .. 10s
+  partitions (strategy=partitioned, coord=gaussSeidel, commStep="0.5s") {
+    partition 1 (instances="zone1")
+    partition 2 (instances="zone2")
+  }
+  obs zone1.T [K]
+  obs zone2.T_rec [K]
+  checks {
+    check z1_final : zone1.T = 331.60602794 [K] (absTol=0.001, relTol=0.0001)
+    check z2_final : zone2.T_rec = 315.80301397 [K] (absTol=0.001, relTol=0.0001)
+  }
+}
+
+task cosim_jacobi : simulate (system=TwoZonePlant) {
+  tspan 0s .. 10s
+  partitions (strategy=partitioned, coord=jacobi, commStep="0.5s") {
+    partition 1 (instances="zone1")
+    partition 2 (instances="zone2")
+  }
+  obs zone1.T [K]
+  obs zone2.T_rec [K]
+  checks {
+    check z1_jacobi : zone1.T = 331.60602794 [K] (absTol=0.001, relTol=0.0001)
+  }
+}

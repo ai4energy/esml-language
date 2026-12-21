@@ -1,0 +1,45 @@
+project ThermalSurgeStudy version "3.0.0"
+
+meta {
+  title "P5b positive: Multi-step project scenarioChain with sha256-pinned systemRef"
+  description "Demonstrates project, systemRefs/systemRef (select + sha256), shared units, and carry=true scenarioChain."
+}
+
+units {
+  unit kW_th = 1000.0 W
+}
+
+systemRefs {
+  systemRef Plant = "models/thermal_tank.esml" (select=TankPlant, sha256="182762673ee0665f23ed4792a3a3de447e99760cf732027a39226e5bc81a2cf9")
+}
+
+task t_init : steady (system=Plant) {
+  override tank.q_in = 5.0 [kW_th]
+  obs tank.T [K]
+  obs tank.q_loss [W]
+  obs tank.q_net [W]
+}
+
+task t_surge : simulate (system=Plant) {
+  tspan 0s .. 1800s
+  override tank.q_in = 10.0 [kW_th]
+  obs tank.T [K]
+  obs tank.q_loss [W]
+  obs tank.q_net [W]
+}
+
+task t_cooldown : simulate (system=Plant) {
+  tspan 0s .. 1200s
+  override tank.q_in = 2.0 [kW_th]
+  obs tank.T [K]
+  obs tank.q_loss [W]
+  obs tank.q_net [W]
+}
+
+scenarioChain {
+  chainStep base_steady : [t_init]
+  chainStep heat_surge : [t_surge] (carry=true) {
+    override tank.q_in = 15.0 [kW_th]
+  }
+  chainStep cooldown : [t_cooldown] (carry=true)
+}

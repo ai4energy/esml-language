@@ -1,0 +1,22 @@
+esml P1NegInvalidUnit version "3.0.0"
+
+meta {
+  title "P1 negative: Unknown or invalid unit expression must emit [ESML-U005]"
+  description "Declaring an unknown unit token outside esml.std@3 must fail statically with ESML-U005."
+}
+
+import "esml.std@3"
+
+model BadUnit (discipline=fluid) {
+  param p0 : Pressure [furlong_bar] = 1.0
+  var p1 : Pressure [Pa] init 101325.0
+  eq eq1: p1 = p0
+}
+
+system Sys {
+  inst m : BadUnit
+}
+
+task t_steady : steady (system=Sys) {
+  obs m.p1 [Pa]
+}

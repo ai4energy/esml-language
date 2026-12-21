@@ -1,0 +1,36 @@
+esml P5ScheduleMultistage version "3.0.0"
+
+meta {
+  title "P5b positive: Multi-stage schedule with continueFor, continueUntil, reset, stop"
+  description "Verifies sequential scheduled DAE simulation with state continuation, exact root-crossing continueUntil, parameter/state resets, early stop, and atTime checks."
+}
+
+import "esml.std@3"
+
+model ThermalVessel {
+  param tau : Time [s] = 10.0
+  param T_set : Temperature [K] = 400.0
+  state var T : Temperature [K] init 300.0
+  eq eq_dyn: tau * der(T) = T_set - T
+}
+
+system VesselSys {
+  inst vessel : ThermalVessel
+}
+
+task staged_run : simulate (system=VesselSys) {
+  schedule {
+    continue_for 10s (solver=fbdf)
+    continue_until (vessel.T >= 380.0) max 30s
+    reset vessel.T_set = 320.0
+    reset vessel.T = vessel.T - 10.0
+    continue_for 10s
+    stop
+    continue_for 50s
+  }
+  obs vessel.T [K]
+  checks {
+    check T_stage1 : vessel.T = 363.21205588 [K] (atTime="10s", absTol=0.001, relTol=0.0001)
+    check T_final : vessel.T = 338.39397206 [K] (absTol=0.001, relTol=0.0001)
+  }
+}

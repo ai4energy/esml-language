@@ -69,7 +69,11 @@ def schema(name):
 
 
 def examples():
-    return sorted(p for p in REPO.rglob("*.esml") if ".git" not in p.parts)
+    return sorted(
+        p for p in REPO.rglob("*.esml")
+        if ".git" not in p.parts
+        and not set(p.relative_to(REPO).parts).intersection({"conformance", "spec"})
+    )
 
 
 def strip_comments(text):

@@ -1,0 +1,33 @@
+esml P5TaskEstimate version "3.0.0"
+
+meta {
+  title "P5a conformance: estimate task kind execution with dataBindings and release"
+  description "ESML v3.0 conformance test: nonlinear parameter estimation with Fisher information and 95% CI."
+}
+
+import "esml.std@3"
+
+table ExpData {
+  col t : Time [s] (key)
+  col y_meas : Real [1]
+  row [0.0, 2.0]
+  row [1.0, 2.0]
+}
+
+model Gain {
+  param k : Real [1] = 1.0
+  var y : Real [1] init 1.0
+  eq e1: y = k
+}
+
+system Sys {
+  inst g : Gain
+}
+
+task t_est : estimate (system=Sys) {
+  release g.k in [0.1, 10.0]
+  data_bindings {
+    bind ExpData.y_meas -> g.y
+  }
+  obs g.y [1]
+}
